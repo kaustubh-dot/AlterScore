@@ -18,7 +18,6 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       SIGNING_KEY_VERSION: ${{ secrets.ALTERSCORE_SIGNING_KEY_VERSION }}
-      ALTERSCORE_SIGNING_SECRET: ${{ secrets.ALTERSCORE_SIGNING_SECRET }}
       HF_SPACE_REPO: https://huggingface.co/spaces/coolbot22/alterscore-backend
       BACKEND_URL: https://coolbot22-alterscore-backend.hf.space
       # The reviewed public target is code-owned. A mutable repository variable
@@ -49,10 +48,8 @@ jobs:
           set -euo pipefail
           test -n "$HF_TOKEN"
           test -n "$SIGNING_KEY_VERSION"
-          test -n "$ALTERSCORE_SIGNING_SECRET"
           test -n "$FRONTEND_URL"
           test -n "$VERCEL_TOKEN"
-          test -n "$VERCEL_ORG_ID"
           test -n "$VERCEL_PROJECT_ID"
           test -n "$RELEASE_SHA"
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
@@ -84,6 +81,10 @@ jobs:
           SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
           rm -rf "$SPACE_DIR"
           python scripts/ci/prepare_hf_release.py --output "$SPACE_DIR" --release-sha "$RELEASE_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
+
+      - name: Resolve the Vercel project owner
+        if: env.VERCEL_ORG_ID == ''
+        run: python scripts/ci/resolve_vercel_owner.py
 
       - name: Stage frontend release
         shell: bash

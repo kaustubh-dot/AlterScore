@@ -45,7 +45,7 @@ ALTERSCORE_CORS_ORIGINS=https://alterscore.vercel.app
 `deploy-hf.yml` runs on pushes to `main`. It rejects runs whose SHA is no
 longer the `main` tip, serializes with rollback in one production-release
 queue, checks out that exact SHA, and requires the Hugging Face, Vercel,
-signing-key-version, signing-secret, and frontend configuration values before
+signing-key-version, and frontend configuration values before
 changing either target. Missing credentials fail the job; they are never
 treated as a successful skip.
 
@@ -59,9 +59,8 @@ disabled for this project.
 The Vercel CLI is version-pinned in both forward deployment and rollback so a
 mutable `latest` package is not executed with production credentials.
 
-Before any deployment or rollback, configure the hosting provider with the
-same signing secret stored in the Actions secret store. Publication requires
-the provider's signing readiness check to pass. The post-deploy smoke gate
+Configure the signing secret in Hugging Face Space Secrets. Publication
+requires the running backend's signing readiness check to pass. The post-deploy smoke gate
 verifies readiness and the scoring contract before recording the release. The package itself binds the
 non-secret signing-key version and never contains the signing secret.
 

@@ -161,7 +161,6 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       SIGNING_KEY_VERSION: ${{ secrets.ALTERSCORE_SIGNING_KEY_VERSION }}
-      ALTERSCORE_SIGNING_SECRET: ${{ secrets.ALTERSCORE_SIGNING_SECRET }}
       HF_SPACE_REPO: https://huggingface.co/spaces/coolbot22/alterscore-backend
       BACKEND_URL: https://coolbot22-alterscore-backend.hf.space
       FRONTEND_URL: https://alterscore.vercel.app
@@ -178,10 +177,8 @@ jobs:
           set -euo pipefail
           test -n "$HF_TOKEN"
           test -n "$VERCEL_TOKEN"
-          test -n "$VERCEL_ORG_ID"
           test -n "$VERCEL_PROJECT_ID"
           test -n "$SIGNING_KEY_VERSION"
-          test -n "$ALTERSCORE_SIGNING_SECRET"
           test -n "$FRONTEND_URL"
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
 
@@ -195,6 +192,22 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20.19.0"
+
+      - name: Check out the current release tooling
+        if: env.VERCEL_ORG_ID == ''
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-control
+          persist-credentials: false
+
+      - name: Resolve the Vercel project owner
+        if: env.VERCEL_ORG_ID == ''
+        run: python .release-control/scripts/ci/resolve_vercel_owner.py
+
+      - name: Remove the release tooling checkout
+        if: always()
+        run: rm -rf .release-control
 
       - name: Stage frontend release
         shell: bash
