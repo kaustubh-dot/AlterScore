@@ -63,10 +63,7 @@ jobs:
           python-version: "3.12"
 
       - name: Require provider signing readiness before publication
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --preflight-signing
+        run: bash scripts/ci/release.sh preflight
 
       - name: Set up Node.js 24
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -78,63 +75,24 @@ jobs:
 
       - name: Build immutable backend release package
         if: env.PUBLISH_BACKEND == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$HF_TOKEN"
-          SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
-          rm -rf "$SPACE_DIR"
-          python scripts/ci/prepare_hf_release.py --output "$SPACE_DIR" --release-sha "$RELEASE_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
+        run: bash scripts/ci/release.sh prepare-backend
 
       - name: Resolve the Vercel project owner
         if: env.VERCEL_ORG_ID == ''
         run: python scripts/ci/resolve_vercel_owner.py
 
       - name: Stage frontend release
-        shell: bash
-        run: |
-          set -euo pipefail
-          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@69.5.0 deploy . --prod --skip-domain --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
-          case "$DEPLOYED_FRONTEND_URL" in
-            (https://*) ;;
-            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
-          esac
-          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+        run: bash scripts/ci/release.sh stage-frontend
 
       - name: Publish exact backend package
         if: env.PUBLISH_BACKEND == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
-          cd "$SPACE_DIR"
-          git init
-          git config user.email "bot@alterscore.ai"
-          git config user.name "AlterScore Deployment Bot"
-          git add .
-          git commit -m "deploy(hf): release ${RELEASE_SHA}"
-          git remote add origin "https://user:${HF_TOKEN}@${HF_SPACE_REPO#https://}"
-          git push origin HEAD:refs/heads/main --force
-          echo "BACKEND_PACKAGE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+        run: bash scripts/ci/release.sh publish-backend
 
       - name: Promote staged frontend release
-        shell: bash
-        run: >-
-          npx --yes vercel@69.5.0 promote "$DEPLOYED_FRONTEND_URL"
-          --token "$VERCEL_TOKEN" --yes
+        run: bash scripts/ci/release.sh promote-frontend
 
       - name: Run post-deploy v2 smoke checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 30); do
-            if python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-backend-sha "$BACKEND_RELEASE_SHA" --expected-frontend-sha "$RELEASE_SHA"; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 30 ]; then sleep 20; fi
-          done
-          echo "post-deploy smoke checks did not pass for the exact release" >&2
-          exit 1
+        run: bash scripts/ci/release.sh smoke
 
       - name: Record verified release manifest
         shell: bash

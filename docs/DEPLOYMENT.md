@@ -58,8 +58,9 @@ it publishes a new package before promoting the staged frontend. The smoke
 check verifies both expected SHAs at the production URLs. Git-based Vercel deployments are
 disabled for this project.
 
-The Vercel CLI is version-pinned in both forward deployment and rollback so a
-mutable `latest` package is not executed with production credentials.
+Forward deployment and rollback use `scripts/ci/release.sh` for staging,
+backend packaging and publication, promotion, and smoke checks. That script
+pins the Vercel CLI version.
 
 Configure the signing secret in Hugging Face Space Secrets. Publication
 requires the running backend's signing readiness check to pass. The post-deploy smoke gate
@@ -72,9 +73,8 @@ non-secret signing-key version and never contains the signing secret.
 - `/api/ready` is the public v2 readiness contract.
 
 The Docker healthcheck and scheduled monitor call `/api/ready` and require
-HTTP success, `status=ready`, the frozen six check names in order, and every
-check to report `pass`. A degraded or not-ready scorer cannot appear healthy.
-Readiness does not inspect model files or retired research.
+HTTP success and `status=ready`. The API computes that status from all six
+checks. The release smoke check verifies the full response contract.
 
 ## Post-deploy smoke
 

@@ -198,7 +198,7 @@ jobs:
         run: mv .release-control "$RUNNER_TEMP/release-control"
 
       - name: Require provider signing readiness before restoration
-        run: python "$RUNNER_TEMP/release-control/scripts/ci/smoke_release.py" --base-url "$BACKEND_URL" --preflight-signing
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" preflight
 
       - name: Check whether the recorded backend is already live
         run: python "$RUNNER_TEMP/release-control/scripts/ci/plan_backend_release.py" --target-sha "$TARGET_BACKEND_SHA" --exact
@@ -212,51 +212,19 @@ jobs:
         if: env.VERCEL_ORG_ID == ''
         run: python "$RUNNER_TEMP/release-control/scripts/ci/resolve_vercel_owner.py"
 
+      - name: Build immutable backend release package
+        if: env.PUBLISH_BACKEND == 'true'
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" prepare-backend
+
       - name: Stage frontend release
-        shell: bash
-        run: |
-          set -euo pipefail
-          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@69.5.0 deploy . --prod --skip-domain --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
-          case "$DEPLOYED_FRONTEND_URL" in
-            (https://*) ;;
-            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
-          esac
-          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" stage-frontend
 
       - name: Restore exact backend package
         if: env.PUBLISH_BACKEND == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$HF_TOKEN"
-          SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
-          BACKEND_SOURCE="$RUNNER_TEMP/backend-source"
-          git worktree add --detach "$BACKEND_SOURCE" "$TARGET_BACKEND_SHA"
-          python "$BACKEND_SOURCE/scripts/ci/prepare_hf_release.py" --source-root "$BACKEND_SOURCE" --output "$SPACE_DIR" --release-sha "$TARGET_BACKEND_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
-          cd "$SPACE_DIR"
-          git init
-          git config user.email "bot@alterscore.ai"
-          git config user.name "AlterScore Rollback Bot"
-          git add .
-          git commit -m "rollback(hf): restore ${TARGET_BACKEND_SHA}"
-          git remote add origin "https://user:${HF_TOKEN}@${HF_SPACE_REPO#https://}"
-          git push origin HEAD:refs/heads/main --force
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" publish-backend
 
       - name: Promote staged frontend release
-        shell: bash
-        run: >-
-          npx --yes vercel@69.5.0 promote "$DEPLOYED_FRONTEND_URL"
-          --token "$VERCEL_TOKEN" --yes
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" promote-frontend
 
       - name: Run paired release smoke checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 30); do
-            if python "$RUNNER_TEMP/release-control/scripts/ci/smoke_release.py" --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-backend-sha "$BACKEND_RELEASE_SHA" --expected-frontend-sha "$RELEASE_SHA"; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 30 ]; then sleep 20; fi
-          done
-          echo "post-rollback smoke checks did not pass for the recorded releases" >&2
-          exit 1
+        run: bash "$RUNNER_TEMP/release-control/scripts/ci/release.sh" smoke

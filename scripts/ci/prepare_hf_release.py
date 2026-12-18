@@ -71,7 +71,6 @@ def _require_exact_clean_source(
             "Dockerfile",
             "backend/app",
             "backend/requirements.lock",
-            "backend/requirements.txt",
         ),
         (
             "diff",
@@ -81,7 +80,6 @@ def _require_exact_clean_source(
             "Dockerfile",
             "backend/app",
             "backend/requirements.lock",
-            "backend/requirements.txt",
         ),
     ):
         clean = _git(source_root, *arguments)
@@ -97,7 +95,6 @@ def _require_exact_clean_source(
         "--",
         "Dockerfile",
         "backend/requirements.lock",
-        "backend/requirements.txt",
         "backend/app",
     )
     if tracked.returncode != 0:
@@ -106,10 +103,9 @@ def _require_exact_clean_source(
     required_names = {
         "Dockerfile",
         "backend/requirements.lock",
-        "backend/requirements.txt",
     }
     if not required_names.issubset(tracked_names):
-        raise ValueError("Dockerfile and backend requirements must be Git tracked")
+        raise ValueError("Dockerfile and the backend dependency lock must be Git tracked")
 
     tracked_dockerfile = _git(source_root, "ls-files", "--stage", "--", "Dockerfile")
     if tracked_dockerfile.returncode != 0 or any(
@@ -145,24 +141,20 @@ def _copy_serving_application(
 
     source_backend = source_root / "backend"
     source_app = source_backend / "app"
-    requirements = source_backend / "requirements.txt"
     requirements_lock = source_backend / "requirements.lock"
     if (
         not source_app.is_dir()
         or source_app.is_symlink()
-        or not requirements.is_file()
-        or requirements.is_symlink()
         or not requirements_lock.is_file()
         or requirements_lock.is_symlink()
     ):
         raise ValueError(
-            "source root must contain regular backend/app and requirement files"
+            "source root must contain a regular backend/app directory and dependency lock"
         )
 
     destination_backend = output_dir / "backend"
     destination_app = destination_backend / "app"
     destination_backend.mkdir(parents=True)
-    shutil.copy2(requirements, destination_backend / "requirements.txt")
     shutil.copy2(requirements_lock, destination_backend / "requirements.lock")
 
     for source_path in modules:

@@ -14,7 +14,6 @@ BACKEND_INPUTS = (
     "Dockerfile",
     ".dockerignore",
     "backend/app",
-    "backend/requirements.txt",
     "backend/requirements.lock",
     "scripts/ci/prepare_hf_release.py",
 )
