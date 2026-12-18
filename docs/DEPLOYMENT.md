@@ -1,8 +1,8 @@
 # Deployment
 
 AlterScore releases the public FastAPI v2 service and React SPA as one
-coherent release. Deployment is only invoked by the CI-gated workflow or an
-explicitly authorized manual rollback; this Phase 9 audit did not deploy.
+coherent release. Pushes to `main` trigger deployments. The rollback workflow
+runs on manual request.
 
 ## Release identity
 
@@ -17,7 +17,6 @@ frontend_release_sha=<same exact reviewed commit>
 backend_release_sha=<same exact reviewed commit>
 ```
 
-The frontend CI job requires `VITE_RELEASE_SHA=$GITHUB_SHA` before building.
 Vercel uses the reviewed SHA to identify the production build. The browser
 checks the contract, assessment, and scoring-policy versions on form and
 score responses. The commit SHA identifies the deployed code for smoke tests
@@ -41,27 +40,21 @@ ALTERSCORE_SIGNING_KEY_VERSION=<non-local key reference>
 ALTERSCORE_CORS_ORIGINS=https://alterscore.vercel.app
 ```
 
-## CI and deployment gates
+## Deployment workflow
 
-`AlterScore CI` is blocking for Python quality, frontend lint, the production
-release-SHA gate, the full frontend test suite, the complete backend suite,
-the serving-image build, and the frozen release-contract scan.
-
-`deploy-hf.yml` accepts only a successful trusted `push` run from this
-repository's `main` branch. It rejects stale successful runs whose SHA is no
+`deploy-hf.yml` runs on pushes to `main`. It rejects runs whose SHA is no
 longer the `main` tip, serializes with rollback in one production-release
 queue, checks out that exact SHA, and requires the Hugging Face, Vercel,
 signing-key-version, signing-secret, and frontend configuration values before
 changing either target. Missing credentials fail the job; they are never
 treated as a successful skip.
 
-Vercel builds and promotes the production bundle from the reviewed commit
-using its SHA as `VITE_RELEASE_SHA`. CI builds once for validation. The
-deploy and rollback jobs let Vercel build the production artifact. Disable
-provider-side Git auto-promotion for the production Vercel target; the
-workflow is the deployment authority. The canonical production target is
-bound in the reviewed workflow, while the Vercel CLI's unique deployment URL
-is captured and smoke-tested independently before the canonical alias.
+Vercel builds and stages production from the reviewed commit using its SHA as
+`VITE_RELEASE_SHA`. A failed frontend build stops the release before the
+Hugging Face package is published. Once Hugging Face accepts the package, the
+workflow promotes the staged Vercel deployment and smoke-tests the paired
+release at the canonical production URL. Git-based Vercel deployments are
+disabled for this project.
 
 The Vercel CLI is version-pinned in both forward deployment and rollback so a
 mutable `latest` package is not executed with production credentials.

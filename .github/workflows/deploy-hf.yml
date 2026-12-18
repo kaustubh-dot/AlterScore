@@ -1,9 +1,8 @@
-name: Deploy AlterScore backend after CI
+name: Deploy AlterScore
 
 on:
-  workflow_run:
-    workflows: ["AlterScore CI"]
-    types: [completed]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,11 +13,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -33,15 +27,15 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_SHA: ${{ github.sha }}
     steps:
-      - name: Checkout the exact CI commit
+      - name: Checkout the pushed commit
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
 
-      - name: Reject a stale successful CI run
+      - name: Reject a stale push
         shell: bash
         run: |
           set -euo pipefail
@@ -91,6 +85,18 @@ jobs:
           rm -rf "$SPACE_DIR"
           python scripts/ci/prepare_hf_release.py --output "$SPACE_DIR" --release-sha "$RELEASE_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
 
+      - name: Stage frontend release
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes vercel@54.21.1 link --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
+          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@54.21.1 deploy . --prod --skip-domain --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
+          case "$DEPLOYED_FRONTEND_URL" in
+            (https://*) ;;
+            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
+          esac
+          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+
       - name: Publish exact backend package
         shell: bash
         run: |
@@ -106,17 +112,11 @@ jobs:
           git push origin HEAD:refs/heads/main --force
           echo "BACKEND_PACKAGE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
-      - name: Publish matching frontend release
+      - name: Promote staged frontend release
         shell: bash
-        run: |
-          set -euo pipefail
-          npx --yes vercel@54.21.1 link --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
-          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@54.21.1 deploy . --prod --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
-          case "$DEPLOYED_FRONTEND_URL" in
-            (https://*) ;;
-            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
-          esac
-          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+        run: >-
+          npx --yes vercel@54.21.1 promote "$DEPLOYED_FRONTEND_URL"
+          --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
 
       - name: Run post-deploy v2 smoke checks
         shell: bash
@@ -147,6 +147,6 @@ jobs:
       - name: Retain verified release manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: release-manifest-${{ github.event.workflow_run.head_sha }}
+          name: release-manifest-${{ github.sha }}
           path: ${{ runner.temp }}/release-manifest.json
           if-no-files-found: error

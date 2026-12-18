@@ -56,11 +56,6 @@ pnpm-debug.log*
 # Generated presentation and report output
 /output/
 
-# Licensed Unity/WebGL landing export. This is intentionally deployable
-# frontend runtime content, not a generated application build directory.
-!frontend/public/Build/
-!frontend/public/Build/**
-
 # Logs and runtime output
 *.log
 *.out
@@ -69,9 +64,6 @@ logs/
 .logs/
 backend/runtime/logs/*
 runtime/logs/*
-runtime/pytest-cache/
-runtime/pytest-temp/
-runtime/pytest-workspace/
 runtime/shared_session_trained_model*/
 runtime/governed_reports/
 runtime/research_archive/

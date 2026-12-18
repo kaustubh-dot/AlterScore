@@ -32,7 +32,7 @@ skipping, confirms existing signing readiness, rebuilds the secret-free backend
 package, restores the backend and frontend from the same SHA, and runs the
 paired release smoke runner.
 Deployment execution remains separately authorized and is not part of normal
-Phase 8 verification.
+release verification.
 
 ## Manual verification after restoration
 

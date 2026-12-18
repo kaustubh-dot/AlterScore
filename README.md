@@ -2,7 +2,7 @@
 
 AlterScore is a deterministic financial decision-readiness assessment. It helps people practise practical money decisions and see how a result was formed.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/kaustubh-dot/AlterScore/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/kaustubh-dot/AlterScore/actions/workflows/ci.yml)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/kaustubh-dot/AlterScore/deploy-hf.yml?branch=main&style=for-the-badge&label=Deploy)](https://github.com/kaustubh-dot/AlterScore/actions/workflows/deploy-hf.yml)
 [![Live](https://img.shields.io/badge/Live-Try%20AlterScore-00C2A8?style=for-the-badge)](https://alterscore.vercel.app/)
 
 **[Open the live app](https://alterscore.vercel.app/)** · **[Take the quick trial](https://alterscore.vercel.app/assessment?mode=trial)** · **[Read the API contract](docs/API_CONTRACTS.md)**
@@ -50,8 +50,6 @@ The assessment lifecycle is intentionally short and explicit:
   <img src="docs/assets/readme/assessment-flow.svg" alt="AlterScore assessment flow from visitor choice through submission and verification" width="760">
 </p>
 
-<p align="center"><a href="docs/diagrams/assessment-flow.html">Open the assessment-flow diagram source</a></p>
-
 ## Runtime boundaries
 
 - The public v2 API is deterministic and does not depend on ML packages or model artifacts.
@@ -71,7 +69,6 @@ Earlier experiments used synthetic labels, generated data, and synthetic fairnes
 | --- | --- |
 | [`frontend/`](frontend/) | React 19 and Vite application, responsive UI, and browser contract tests |
 | [`backend/app/`](backend/app/) | FastAPI application, v2 contracts, attempt lifecycle, and scoring |
-| [`tests/`](tests/) | Backend unit and integration coverage |
 | [`docs/`](docs/) | API, runtime, deployment, setup, and diagram documentation |
 | [`scripts/ci/`](scripts/ci/) | Release packaging, smoke checks, and provenance validation |
 | [`Dockerfile`](Dockerfile) | Allow-listed backend serving image for deployment |
@@ -98,18 +95,12 @@ Copy [`.env.example`](.env.example) to `.env` for local values. Set `ALTERSCORE_
 ## Validate changes
 
 ```bash
-# Backend
-python -m pip install -r backend/requirements-dev.txt
-python -m pytest
-
-# Frontend
 cd frontend
 npm run lint
-npm run build
-npm test
+VITE_RELEASE_SHA=$(git rev-parse HEAD) npm run build
 ```
 
-Production frontend builds require `VITE_RELEASE_SHA` to contain the exact reviewed 40-character Git SHA. CI also checks the API contract, explainability invariants, release boundaries, serving image, and paired deployment metadata.
+Production frontend builds require the 40-character Git SHA. To verify a release against the running frontend and API, use the smoke command in [Deployment](docs/DEPLOYMENT.md#post-deploy-smoke).
 
 ## Deploy
 

@@ -13,15 +13,13 @@ repository.
 | `backend/app/branching/` | Deterministic financial-state transitions and replays |
 | `backend/app/unified_scoring/` | Frozen score composition and explanation construction |
 | `frontend/` | Assessment, quick trial, explainable results, and dashboard |
-| `tests/` | Public v2, instrument, branching, unified-scoring, and Phase 7 coverage |
-| `docs/` | Active contract, architecture, setup, deployment, rollback, and governance docs |
+| `docs/` | API contract, architecture, setup, deployment, and rollback docs |
 
 ## Retired research boundary
 
 The former ML source tree, serialized artifacts, explainers, training scripts,
-client question bank, Admin surface, and legacy tests are intentionally absent
-from the production branch. They remain recoverable through Git history and
-the pre-production backup branch, but are never imported, packaged, or served.
+client question bank, and admin surface are available in Git history.
+The current release package contains only serving code and configuration.
 
 ## Deployment-critical files
 
@@ -32,7 +30,7 @@ the pre-production backup branch, but are never imported, packaged, or served.
 | `backend/requirements.txt` | Human-reviewed direct serving dependencies |
 | `backend/requirements.lock` | Hash-locked Linux production serving environment |
 | `frontend/.env.production` | Public frontend API base URL |
-| `.github/workflows/deploy-hf.yml` | Trusted CI-gated paired-release authority with verified manifest retention |
+| `.github/workflows/deploy-hf.yml` | Paired release from the current main commit with verified manifest retention |
 
 The production entrypoint is `backend.app.main:app`. It does not load a model
 manifest, serialized artifact, report, or legacy request logger.

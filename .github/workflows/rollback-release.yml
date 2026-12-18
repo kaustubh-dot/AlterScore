@@ -99,7 +99,7 @@ jobs:
               -H 'Accept: application/vnd.github+json' \
               -H "Authorization: Bearer $GITHUB_TOKEN" \
               -H 'X-GitHub-Api-Version: 2022-11-28' \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?branch=main&event=workflow_run&status=completed&head_sha=$RELEASE_SHA&per_page=100&page=$page" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?branch=main&status=completed&head_sha=$RELEASE_SHA&per_page=100&page=$page" \
               > "$runs_file"
             page_count="$(python -c 'import json,sys; value=json.load(open(sys.argv[1], encoding="utf-8")); print(len(value.get("workflow_runs", [])))' "$runs_file")"
             page_total="$(python -c 'import json,sys; value=json.load(open(sys.argv[1], encoding="utf-8")); print(value.get("total_count", -1))' "$runs_file")"
@@ -191,6 +191,23 @@ jobs:
           set -euo pipefail
           python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --preflight-signing
 
+      - name: Set up Node.js 20.19.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20.19.0"
+
+      - name: Stage frontend release
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes vercel@54.21.1 link --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
+          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@54.21.1 deploy . --prod --skip-domain --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
+          case "$DEPLOYED_FRONTEND_URL" in
+            (https://*) ;;
+            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
+          esac
+          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+
       - name: Restore exact backend package
         shell: bash
         run: |
@@ -207,22 +224,11 @@ jobs:
           git remote add origin "https://user:${HF_TOKEN}@${HF_SPACE_REPO#https://}"
           git push origin HEAD:refs/heads/main --force
 
-      - name: Set up Node.js 20.19.0
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "20.19.0"
-
-      - name: Promote exact frontend release
+      - name: Promote staged frontend release
         shell: bash
-        run: |
-          set -euo pipefail
-          npx --yes vercel@54.21.1 link --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
-          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@54.21.1 deploy . --prod --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
-          case "$DEPLOYED_FRONTEND_URL" in
-            (https://*) ;;
-            (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
-          esac
-          printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
+        run: >-
+          npx --yes vercel@54.21.1 promote "$DEPLOYED_FRONTEND_URL"
+          --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" --yes
 
       - name: Run paired release smoke checks
         shell: bash

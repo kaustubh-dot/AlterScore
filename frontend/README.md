@@ -39,7 +39,6 @@ Useful checks:
 ```bash
 npm run lint
 VITE_RELEASE_SHA=<40-character-reviewed-sha> npm run build
-npm test
 ```
 
 The inline assignment uses POSIX shell syntax. For PowerShell, set

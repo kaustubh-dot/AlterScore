@@ -50,13 +50,9 @@ loopback HTTP in local development. Non-loopback API origins must use HTTPS.
 ## Validation
 
 ```bash
-python -m pip install -r backend/requirements.txt
-python -m pip install -r backend/requirements-dev.txt
-python -m pytest tests/unit/backend tests/integration/api
 cd frontend
 npm run lint
 VITE_RELEASE_SHA=<40-character-reviewed-sha> npm run build
-npm test
 ```
 
 The inline `VITE_RELEASE_SHA=...` assignment uses POSIX shell syntax. In

@@ -10,7 +10,12 @@ from typing import Any
 
 
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
-TRUSTED_WORKFLOW_NAME = "Deploy AlterScore backend after CI"
+TRUSTED_WORKFLOW_NAME = "Deploy AlterScore"
+PREVIOUS_WORKFLOW_NAME = "Deploy AlterScore backend after CI"
+WORKFLOW_NAMES_BY_EVENT = {
+    "push": TRUSTED_WORKFLOW_NAME,
+    "workflow_run": PREVIOUS_WORKFLOW_NAME,
+}
 TRUSTED_WORKFLOW_PATH = ".github/workflows/deploy-hf.yml"
 MAX_ARTIFACT_BYTES = 1_000_000
 MAX_FILTERED_WORKFLOW_RUNS = 1_000
@@ -35,7 +40,7 @@ def validate_workflow_metadata(payload: object) -> int:
     workflow_id = workflow.get("id")
     if not isinstance(workflow_id, int) or workflow_id <= 0:
         raise ValueError("trusted workflow ID is invalid")
-    if workflow.get("name") != TRUSTED_WORKFLOW_NAME:
+    if workflow.get("name") not in WORKFLOW_NAMES_BY_EVENT.values():
         raise ValueError("trusted workflow name does not match")
     if workflow.get("path") != TRUSTED_WORKFLOW_PATH:
         raise ValueError("trusted workflow path does not match")
@@ -112,14 +117,16 @@ def select_trusted_run(
             )
         except ValueError:
             continue
+        event = value.get("event")
         expected_url = f"{expected_url_prefix}{run_id}"
         if (
             value.get("workflow_id") == workflow_id
-            and value.get("name") == TRUSTED_WORKFLOW_NAME
+            and isinstance(event, str)
+            and event in WORKFLOW_NAMES_BY_EVENT
+            and WORKFLOW_NAMES_BY_EVENT[event] == value.get("name")
             and value.get("path") == TRUSTED_WORKFLOW_PATH
             and value.get("status") == "completed"
             and value.get("conclusion") == "success"
-            and value.get("event") == "workflow_run"
             and value.get("head_branch") == "main"
             and value.get("head_sha") == release_sha
             and value.get("html_url") == expected_url
