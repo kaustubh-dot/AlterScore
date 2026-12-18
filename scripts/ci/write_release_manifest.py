@@ -14,35 +14,6 @@ SIGNING_KEY_VERSION_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,100}")
 CONTRACT_VERSION = "2.0"
 ASSESSMENT_VERSION = "india-en-3.0.0"
 SCORING_POLICY_VERSION = "readiness-rubric-1.1.0"
-MANIFEST_KEYS = {
-    "source_sha",
-    "frontend_release_sha",
-    "backend_release_sha",
-    "contract_version",
-    "assessment_version",
-    "scoring_policy_version",
-    "backend_package_commit",
-    "frontend_url",
-    "frontend_deployment_url",
-    "backend_url",
-    "signing_key_version",
-    "smoke_status",
-    "workflow_run_url",
-    "recorded_at",
-}
-
-
-def _template_path() -> Path:
-    return (
-        Path(__file__).resolve().parents[2] / "docs" / "RELEASE_MANIFEST_TEMPLATE.json"
-    )
-
-
-def _load_template() -> dict[str, object]:
-    template = json.loads(_template_path().read_text(encoding="utf-8"))
-    if not isinstance(template, dict) or set(template) != MANIFEST_KEYS:
-        raise ValueError("release manifest template keys are invalid")
-    return template
 
 
 def _require_https(value: str, label: str) -> str:
@@ -73,27 +44,24 @@ def write_manifest(
     if SIGNING_KEY_VERSION_PATTERN.fullmatch(signing_key_version or "") is None:
         raise ValueError("signing key version must be a safe non-empty reference")
     workflow_run_url = _require_https(workflow_run_url, "workflow run URL")
-    manifest = _load_template()
-    manifest.update(
-        {
-            "source_sha": source_sha,
-            "frontend_release_sha": source_sha,
-            "backend_release_sha": backend_sha,
-            "contract_version": CONTRACT_VERSION,
-            "assessment_version": ASSESSMENT_VERSION,
-            "scoring_policy_version": SCORING_POLICY_VERSION,
-            "backend_package_commit": backend_package_commit,
-            "frontend_url": _require_https(frontend_url, "frontend URL"),
-            "frontend_deployment_url": _require_https(
-                frontend_deployment_url, "frontend deployment URL"
-            ),
-            "backend_url": _require_https(backend_url, "backend URL"),
-            "signing_key_version": signing_key_version,
-            "smoke_status": "passed",
-            "workflow_run_url": workflow_run_url,
-            "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        }
-    )
+    manifest = {
+        "source_sha": source_sha,
+        "frontend_release_sha": source_sha,
+        "backend_release_sha": backend_sha,
+        "contract_version": CONTRACT_VERSION,
+        "assessment_version": ASSESSMENT_VERSION,
+        "scoring_policy_version": SCORING_POLICY_VERSION,
+        "backend_package_commit": backend_package_commit,
+        "frontend_url": _require_https(frontend_url, "frontend URL"),
+        "frontend_deployment_url": _require_https(
+            frontend_deployment_url, "frontend deployment URL"
+        ),
+        "backend_url": _require_https(backend_url, "backend URL"),
+        "signing_key_version": signing_key_version,
+        "smoke_status": "passed",
+        "workflow_run_url": workflow_run_url,
+        "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
     output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 

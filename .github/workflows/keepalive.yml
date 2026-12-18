@@ -2,33 +2,43 @@ name: HF Space Readiness Monitor
 
 on:
   schedule:
-    # Run every 15 minutes and fail when the public scorer is not ready.
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   readiness:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Probe public readiness
         run: |
-          set -euo pipefail
-          payload="$(curl \
-            --fail --silent --show-error \
-            --connect-timeout 10 --max-time 30 \
-            --retry 8 --retry-delay 15 --retry-max-time 240 \
-            --retry-all-errors \
-            https://coolbot22-alterscore-backend.hf.space/api/ready)"
-          python - "$payload" <<'PY'
+          python3 - <<'PY'
           import json
-          import sys
+          import time
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
 
-          payload = json.loads(sys.argv[1])
-          if payload.get("status") != "ready":
-              print("Public readiness contract failed:")
-              print(json.dumps(payload, indent=2, sort_keys=True))
-              raise SystemExit(1)
+          request = Request(
+              "https://coolbot22-alterscore-backend.hf.space/api/ready",
+              headers={"Accept": "application/json", "Cache-Control": "no-cache"},
+          )
+          for attempt in range(1, 9):
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      payload = json.load(response)
+                      if isinstance(payload, dict) and payload.get("status") == "ready":
+                          print("Hugging Face backend is ready.")
+                          break
+                      reason = "readiness response did not report ready"
+              except HTTPError as error:
+                  reason = f"HTTP {error.code}"
+              except (URLError, TimeoutError, ValueError):
+                  reason = "request timed out, failed, or returned invalid JSON"
+              print(f"Readiness probe {attempt}/8: {reason}", flush=True)
+              if attempt < 8:
+                  time.sleep(15)
+          else:
+              raise SystemExit("Hugging Face backend did not become ready.")
           PY

@@ -1,7 +1,6 @@
 # Environment and local config
 .env
 .env.*
-!.env.example
 .venv/
 .venv*/
 venv/
@@ -35,6 +34,9 @@ __pypackages__/
 frontend/node_modules/
 frontend/dist/
 frontend/build/
+frontend/dist-ssr/
+frontend/.vercel/
+frontend/*.local
 frontend/.vite/
 frontend/.logs/
 frontend/.env
