@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_sha: ${{ steps.release.outputs.release_sha }}
+      backend_sha: ${{ steps.manifest.outputs.backend_sha }}
     env:
       RELEASE_SHA: ${{ inputs.release_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
@@ -56,7 +57,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Require the current main control plane
         shell: bash
@@ -72,6 +73,7 @@ jobs:
           python-version: "3.12"
 
       - name: Require a verified post-smoke release manifest
+        id: manifest
         shell: bash
         run: |
           set -euo pipefail
@@ -141,13 +143,16 @@ jobs:
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
             "$archive_url" -o "$RUNNER_TEMP/release-manifest.zip"
-          python scripts/ci/validate_release_manifest.py \
+          backend_sha="$(python scripts/ci/validate_release_manifest.py \
             --archive "$RUNNER_TEMP/release-manifest.zip" \
             --release-sha "$RELEASE_SHA" \
             --repository "$GITHUB_REPOSITORY" \
             --frontend-url "$FRONTEND_URL" \
             --backend-url "$BACKEND_URL" \
-            --workflow-run-id "$run_id"
+            --workflow-run-id "$run_id")"
+          git merge-base --is-ancestor "$RELEASE_SHA" "$CONTROL_SHA"
+          git merge-base --is-ancestor "$backend_sha" "$RELEASE_SHA"
+          printf 'backend_sha=%s\n' "$backend_sha" >> "$GITHUB_OUTPUT"
 
   rollback:
     name: Restore matching frontend and backend release
@@ -156,6 +161,7 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
       RELEASE_SHA: ${{ needs.validate-release.outputs.release_sha }}
+      TARGET_BACKEND_SHA: ${{ needs.validate-release.outputs.backend_sha }}
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -169,45 +175,42 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ needs.validate-release.outputs.release_sha }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Require credentials and exact identity
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$HF_TOKEN"
           test -n "$VERCEL_TOKEN"
           test -n "$VERCEL_PROJECT_ID"
           test -n "$SIGNING_KEY_VERSION"
           test -n "$FRONTEND_URL"
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
 
-      - name: Require provider signing readiness before restoration
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --preflight-signing
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "24"
-
       - name: Check out the current release tooling
-        if: env.VERCEL_ORG_ID == ''
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ github.sha }}
           path: .release-control
           persist-credentials: false
 
+      - name: Move release tooling out of the frontend build context
+        run: mv .release-control "$RUNNER_TEMP/release-control"
+
+      - name: Require provider signing readiness before restoration
+        run: python "$RUNNER_TEMP/release-control/scripts/ci/smoke_release.py" --base-url "$BACKEND_URL" --preflight-signing
+
+      - name: Check whether the recorded backend is already live
+        run: python "$RUNNER_TEMP/release-control/scripts/ci/plan_backend_release.py" --target-sha "$TARGET_BACKEND_SHA" --exact
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
       - name: Resolve the Vercel project owner
         if: env.VERCEL_ORG_ID == ''
-        run: python .release-control/scripts/ci/resolve_vercel_owner.py
-
-      - name: Remove the release tooling checkout
-        if: always()
-        run: rm -rf .release-control
+        run: python "$RUNNER_TEMP/release-control/scripts/ci/resolve_vercel_owner.py"
 
       - name: Stage frontend release
         shell: bash
@@ -221,18 +224,21 @@ jobs:
           printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
 
       - name: Restore exact backend package
+        if: env.PUBLISH_BACKEND == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$HF_TOKEN"
           SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
-          rm -rf "$SPACE_DIR"
-          python scripts/ci/prepare_hf_release.py --output "$SPACE_DIR" --release-sha "$RELEASE_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
+          BACKEND_SOURCE="$RUNNER_TEMP/backend-source"
+          git worktree add --detach "$BACKEND_SOURCE" "$TARGET_BACKEND_SHA"
+          python "$BACKEND_SOURCE/scripts/ci/prepare_hf_release.py" --source-root "$BACKEND_SOURCE" --output "$SPACE_DIR" --release-sha "$TARGET_BACKEND_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
           cd "$SPACE_DIR"
           git init
           git config user.email "bot@alterscore.ai"
           git config user.name "AlterScore Rollback Bot"
           git add .
-          git commit -m "rollback(hf): restore ${RELEASE_SHA}"
+          git commit -m "rollback(hf): restore ${TARGET_BACKEND_SHA}"
           git remote add origin "https://user:${HF_TOKEN}@${HF_SPACE_REPO#https://}"
           git push origin HEAD:refs/heads/main --force
 
@@ -246,4 +252,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-release-sha "$RELEASE_SHA"
+          for attempt in $(seq 1 30); do
+            if python "$RUNNER_TEMP/release-control/scripts/ci/smoke_release.py" --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-backend-sha "$BACKEND_RELEASE_SHA" --expected-frontend-sha "$RELEASE_SHA"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 30 ]; then sleep 20; fi
+          done
+          echo "post-rollback smoke checks did not pass for the recorded releases" >&2
+          exit 1

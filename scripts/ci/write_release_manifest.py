@@ -54,6 +54,7 @@ def _require_https(value: str, label: str) -> str:
 def write_manifest(
     output: Path,
     source_sha: str,
+    backend_sha: str,
     frontend_url: str,
     frontend_deployment_url: str,
     backend_url: str,
@@ -63,6 +64,8 @@ def write_manifest(
 ) -> None:
     if SHA_PATTERN.fullmatch(source_sha) is None:
         raise ValueError("source SHA must be 40 lowercase hexadecimal characters")
+    if SHA_PATTERN.fullmatch(backend_sha) is None:
+        raise ValueError("backend SHA must be 40 lowercase hexadecimal characters")
     if SHA_PATTERN.fullmatch(backend_package_commit) is None:
         raise ValueError(
             "backend package commit must be 40 lowercase hexadecimal characters"
@@ -75,7 +78,7 @@ def write_manifest(
         {
             "source_sha": source_sha,
             "frontend_release_sha": source_sha,
-            "backend_release_sha": source_sha,
+            "backend_release_sha": backend_sha,
             "contract_version": CONTRACT_VERSION,
             "assessment_version": ASSESSMENT_VERSION,
             "scoring_policy_version": SCORING_POLICY_VERSION,
@@ -98,6 +101,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-sha", required=True)
+    parser.add_argument("--backend-sha", required=True)
     parser.add_argument("--frontend-url", required=True)
     parser.add_argument("--frontend-deployment-url", required=True)
     parser.add_argument("--backend-url", required=True)
@@ -110,6 +114,7 @@ def main() -> int:
     write_manifest(
         args.output,
         args.source_sha,
+        args.backend_sha,
         args.frontend_url,
         args.frontend_deployment_url,
         args.backend_url,

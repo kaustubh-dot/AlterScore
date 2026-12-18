@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Reject a stale push
         shell: bash
@@ -46,7 +46,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$HF_TOKEN"
           test -n "$SIGNING_KEY_VERSION"
           test -n "$FRONTEND_URL"
           test -n "$VERCEL_TOKEN"
@@ -74,10 +73,15 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Check whether the live backend needs a release
+        run: python scripts/ci/plan_backend_release.py --target-sha "$RELEASE_SHA"
+
       - name: Build immutable backend release package
+        if: env.PUBLISH_BACKEND == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$HF_TOKEN"
           SPACE_DIR="$RUNNER_TEMP/alterscore-hf-space"
           rm -rf "$SPACE_DIR"
           python scripts/ci/prepare_hf_release.py --output "$SPACE_DIR" --release-sha "$RELEASE_SHA" --signing-key-version "$SIGNING_KEY_VERSION"
@@ -98,6 +102,7 @@ jobs:
           printf 'DEPLOYED_FRONTEND_URL=%s\n' "$DEPLOYED_FRONTEND_URL" >> "$GITHUB_ENV"
 
       - name: Publish exact backend package
+        if: env.PUBLISH_BACKEND == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -123,7 +128,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
-            if python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-release-sha "$RELEASE_SHA"; then
+            if python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --frontend-url "$FRONTEND_URL" --expected-backend-sha "$BACKEND_RELEASE_SHA" --expected-frontend-sha "$RELEASE_SHA"; then
               exit 0
             fi
             if [ "$attempt" -lt 30 ]; then sleep 20; fi
@@ -137,6 +142,7 @@ jobs:
           python scripts/ci/write_release_manifest.py \
             --output "$RUNNER_TEMP/release-manifest.json" \
             --source-sha "$RELEASE_SHA" \
+            --backend-sha "$BACKEND_RELEASE_SHA" \
             --frontend-url "$FRONTEND_URL" \
             --frontend-deployment-url "$DEPLOYED_FRONTEND_URL" \
             --backend-url "$BACKEND_URL" \

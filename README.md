@@ -106,7 +106,7 @@ Production frontend builds require the 40-character Git SHA. To verify a release
 
 The frontend is deployed to Vercel. The backend is a Docker Space on Hugging Face. Hugging Face does not need an ML model for this project: it runs the FastAPI container and its deterministic scorer. The release package intentionally excludes local data, research directories, and model artifacts.
 
-The trusted workflow on `main` builds both sides from one SHA and publishes the backend package with [`scripts/ci/prepare_hf_release.py`](scripts/ci/prepare_hf_release.py). Configure these backend values in the hosting environment:
+The workflow on `main` deploys the frontend and publishes a new HF package only when the live backend inputs or signing-key version differ. It records the commits for both deployments. Configure these backend values in the hosting environment:
 
 ```text
 ALTERSCORE_ENV=production

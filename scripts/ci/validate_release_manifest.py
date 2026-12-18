@@ -76,7 +76,7 @@ def validate_manifest(
     frontend_url: str,
     backend_url: str,
     workflow_run_id: int,
-) -> None:
+) -> str:
     if SHA_PATTERN.fullmatch(release_sha) is None:
         raise ValueError("release SHA must be 40 lowercase hexadecimal characters")
     manifest = _read_manifest(archive)
@@ -85,7 +85,6 @@ def validate_manifest(
     expected = {
         "source_sha": release_sha,
         "frontend_release_sha": release_sha,
-        "backend_release_sha": release_sha,
         "contract_version": CONTRACT_VERSION,
         "assessment_version": ASSESSMENT_VERSION,
         "scoring_policy_version": SCORING_POLICY_VERSION,
@@ -96,6 +95,9 @@ def validate_manifest(
     for key, value in expected.items():
         if manifest.get(key) != value:
             raise ValueError(f"release manifest mismatch for {key}")
+    backend_sha = manifest.get("backend_release_sha")
+    if not isinstance(backend_sha, str) or SHA_PATTERN.fullmatch(backend_sha) is None:
+        raise ValueError("release manifest backend SHA is invalid")
     _require_https(manifest.get("frontend_deployment_url"), "frontend deployment URL")
     key_version = manifest.get("signing_key_version")
     if SIGNING_KEY_VERSION_PATTERN.fullmatch(key_version or "") is None:
@@ -122,6 +124,7 @@ def validate_manifest(
         or TIMESTAMP_PATTERN.fullmatch(recorded_at) is None
     ):
         raise ValueError("release manifest timestamp is invalid")
+    return backend_sha
 
 
 def main() -> int:
@@ -133,7 +136,7 @@ def main() -> int:
     parser.add_argument("--backend-url", required=True)
     parser.add_argument("--workflow-run-id", type=int, required=True)
     args = parser.parse_args()
-    validate_manifest(
+    backend_sha = validate_manifest(
         args.archive,
         args.release_sha,
         args.repository,
@@ -141,7 +144,7 @@ def main() -> int:
         args.backend_url,
         args.workflow_run_id,
     )
-    print("release manifest validated")
+    print(backend_sha)
     return 0
 
 

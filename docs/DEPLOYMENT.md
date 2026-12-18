@@ -6,7 +6,7 @@ runs on manual request.
 
 ## Release identity
 
-Every release uses one exact 40-character lowercase Git SHA:
+Every release records separate 40-character Git SHAs for the frontend and the running backend:
 
 ```text
 contract_version=2.0
@@ -14,7 +14,7 @@ assessment_version=india-en-3.0.0
 scoring_policy_version=readiness-rubric-1.1.0
 source_sha=<exact reviewed commit>
 frontend_release_sha=<same exact reviewed commit>
-backend_release_sha=<same exact reviewed commit>
+backend_release_sha=<commit running on Hugging Face>
 ```
 
 Vercel uses the reviewed SHA to identify the production build. The browser
@@ -44,16 +44,18 @@ ALTERSCORE_CORS_ORIGINS=https://alterscore.vercel.app
 
 `deploy-hf.yml` runs on pushes to `main`. It rejects runs whose SHA is no
 longer the `main` tip, serializes with rollback in one production-release
-queue, checks out that exact SHA, and requires the Hugging Face, Vercel,
-signing-key-version, and frontend configuration values before
-changing either target. Missing credentials fail the job; they are never
-treated as a successful skip.
+queue, checks out that exact SHA, and requires the Vercel
+signing-key-version and frontend credentials. A backend publication also
+requires the Hugging Face write token.
 
 Vercel builds and stages production from the reviewed commit using its SHA as
 `VITE_RELEASE_SHA`. A failed frontend build stops the release before the
-Hugging Face package is published. Once Hugging Face accepts the package, the
-workflow promotes the staged Vercel deployment and smoke-tests the paired
-release at the canonical production URL. Git-based Vercel deployments are
+Hugging Face package is published. Before packaging, the workflow checks the
+running backend SHA against the immutable HF revision and compares the
+serving files, Docker inputs, package builder, and signing-key reference.
+When they match the release inputs, it keeps the live HF revision. Otherwise,
+it publishes a new package before promoting the staged frontend. The smoke
+check verifies both expected SHAs at the production URLs. Git-based Vercel deployments are
 disabled for this project.
 
 The Vercel CLI is version-pinned in both forward deployment and rollback so a
@@ -83,7 +85,8 @@ backend package is published and the frontend target is available:
 python scripts/ci/smoke_release.py \
   --base-url https://coolbot22-alterscore-backend.hf.space \
   --frontend-url https://alterscore.vercel.app \
-  --expected-release-sha <exact reviewed commit>
+  --expected-backend-sha <running-backend-sha> \
+  --expected-frontend-sha <deployed-frontend-sha>
 ```
 
 It checks live/readiness metadata, readiness semantics, the frozen 18-plus-6
@@ -113,10 +116,10 @@ non-expired verified release-manifest artifact, explicit `ROLLBACK`
 confirmation, HF credentials, Vercel credentials, signing-key version, and
 the bound canonical frontend URL. The validation code executes from the
 current protected `main` control-plane commit rather than the target release.
-It checks manifest field parity, target URLs, smoke status, exact workflow/run
-provenance, a 40-character package commit, safe ZIP structure, and exact SHA
-before checkout. It builds the backend package and frontend from the same SHA,
-restores both targets, and runs the paired smoke checks. Use it only after
+It validates the manifest, target URLs, smoke status, workflow provenance,
+package commit, and Git ancestry before checkout. It restores the frontend
+from its recorded SHA and publishes the backend from its recorded SHA when
+the matching package is not already live. It then smoke-tests the pair. Use it only after
 recording the release manifest and rollback reason.
 
 Attempts and verification records are bounded in memory. A restart or rollback

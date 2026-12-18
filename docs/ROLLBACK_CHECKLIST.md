@@ -1,13 +1,12 @@
 # Production rollback checklist
 
-Rollback restores one coherent frontend/backend release pair from one exact
-reviewed Git SHA. It does not restore a model manifest, serialized artifact,
-explainer, or training bundle.
+Rollback restores the frontend and backend commits recorded in a verified
+release manifest.
 
 ## Preconditions
 
-- Identify the non-expired recorded release-manifest artifact and confirm `source_sha`,
-  `frontend_release_sha`, and `backend_release_sha` are identical.
+- Identify the non-expired release manifest. Use its `source_sha` as the
+  workflow input and note its recorded `backend_release_sha`.
 - Confirm the SHA is a previously reviewed release and the corresponding
   `ALTERSCORE_SIGNING_KEY_VERSION` is available.
 - Confirm the Vercel and Hugging Face rollback credentials are configured and
@@ -27,17 +26,16 @@ gh workflow run rollback-release.yml \
 
 The workflow shares one production-release queue with forward deployment,
 first rejects a SHA without a non-expired post-smoke release-manifest artifact,
-then checks out that exact SHA, requires all target credentials rather than
-skipping, confirms existing signing readiness, rebuilds the secret-free backend
-package, restores the backend and frontend from the same SHA, and runs the
-paired release smoke runner.
+then confirms signing readiness and restores the recorded frontend. It
+publishes the recorded backend if that release is absent from the running
+Space, then runs the paired smoke check.
 Deployment execution remains separately authorized and is not part of normal
 release verification.
 
 ## Manual verification after restoration
 
-1. Confirm the backend and frontend release metadata all report the selected
-   SHA and frozen versions.
+1. Confirm the backend and frontend release metadata match their respective
+   manifest SHAs and contract versions.
 2. Confirm liveness and semantic readiness:
 
 ```bash
@@ -46,7 +44,8 @@ curl --fail https://<backend>/api/ready
 python scripts/ci/smoke_release.py \
   --base-url https://<backend> \
   --frontend-url https://<frontend> \
-  --expected-release-sha <exact-sha>
+  --expected-backend-sha <recorded-backend-sha> \
+  --expected-frontend-sha <recorded-frontend-sha>
 ```
 
 3. Confirm `/api/ready` reports `status=ready`, the frozen six checks in order,

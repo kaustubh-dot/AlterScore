@@ -264,21 +264,26 @@ def require_signing_preflight(base_url: str) -> None:
         raise SmokeFailure("readiness: signing configuration is not ready")
 
 
-def run(base_url: str, expected_sha: str, frontend_url: str | None = None) -> None:
+def run(
+    base_url: str,
+    backend_sha: str,
+    frontend_url: str | None = None,
+    frontend_sha: str | None = None,
+) -> None:
     origin = frontend_url.rstrip("/") if frontend_url is not None else None
     live_result = _request(base_url, "/api/live", origin=origin)
     if origin is not None:
         _require_cors(live_result, origin, "liveness")
     live = _require_status(live_result, 200, "liveness")
-    _require_metadata(live, expected_sha, "liveness")
+    _require_metadata(live, backend_sha, "liveness")
     if frontend_url is not None:
-        _require_frontend_release(frontend_url, expected_sha)
+        _require_frontend_release(frontend_url, frontend_sha or backend_sha)
 
     ready_result = _request(base_url, "/api/ready", origin=origin)
     if origin is not None:
         _require_cors(ready_result, origin, "readiness")
     ready = _require_status(ready_result, 200, "readiness")
-    _require_metadata(ready, expected_sha, "readiness")
+    _require_metadata(ready, backend_sha, "readiness")
     checks = ready.get("checks", [])
     expected_checks = (
         "instrument",
@@ -299,7 +304,7 @@ def run(base_url: str, expected_sha: str, frontend_url: str | None = None) -> No
     if origin is not None:
         _require_cors(form_result, origin, "form")
     form = _require_status(form_result, 200, "form")
-    _require_metadata(form, expected_sha, "form")
+    _require_metadata(form, backend_sha, "form")
     if (
         len(form.get("items", [])) != 18
         or len(form.get("behavior_profile_items", [])) != 6
@@ -337,7 +342,7 @@ def run(base_url: str, expected_sha: str, frontend_url: str | None = None) -> No
     if origin is not None:
         _require_cors(score_result, origin, "score")
     score = _require_status(score_result, 200, "score")
-    _require_metadata(score, expected_sha, "score")
+    _require_metadata(score, backend_sha, "score")
     result_id = score.get("result_id")
     if not isinstance(result_id, str) or "attempt_token" in score:
         raise SmokeFailure("score: result contract or token boundary failed")
@@ -348,7 +353,7 @@ def run(base_url: str, expected_sha: str, frontend_url: str | None = None) -> No
     if origin is not None:
         _require_cors(verification_result, origin, "verification")
     verification = _require_status(verification_result, 200, "verification")
-    _require_metadata(verification, expected_sha, "verification")
+    _require_metadata(verification, backend_sha, "verification")
     if "explanation" in verification or "behavior_profile" in verification:
         raise SmokeFailure("verification: redacted boundary failed")
 
@@ -372,7 +377,8 @@ def main() -> int:
     parser.add_argument(
         "--base-url", required=True, help="HTTPS origin without the /api suffix"
     )
-    parser.add_argument("--expected-release-sha")
+    parser.add_argument("--expected-backend-sha")
+    parser.add_argument("--expected-frontend-sha")
     parser.add_argument("--frontend-url", help="HTTPS frontend origin to inspect")
     parser.add_argument(
         "--preflight-signing",
@@ -385,25 +391,36 @@ def main() -> int:
         parser.error("--base-url must use HTTPS")
     if args.frontend_url is not None and not args.frontend_url.startswith("https://"):
         parser.error("--frontend-url must use HTTPS")
-    if args.preflight_signing and args.expected_release_sha is not None:
-        parser.error(
-            "--preflight-signing cannot be combined with --expected-release-sha"
-        )
-    if not args.preflight_signing and not re.fullmatch(
-        r"[0-9a-f]{40}", args.expected_release_sha or ""
-    ):
-        parser.error("--expected-release-sha must be a 40-character lowercase Git SHA")
+    if args.preflight_signing:
+        if args.expected_backend_sha or args.expected_frontend_sha or args.frontend_url:
+            parser.error("--preflight-signing cannot be combined with release checks")
+    else:
+        if not re.fullmatch(r"[0-9a-f]{40}", args.expected_backend_sha or ""):
+            parser.error("--expected-backend-sha must be a 40-character lowercase Git SHA")
+        if args.frontend_url and not re.fullmatch(
+            r"[0-9a-f]{40}", args.expected_frontend_sha or ""
+        ):
+            parser.error("--expected-frontend-sha must be a 40-character lowercase Git SHA")
+        if args.expected_frontend_sha and not args.frontend_url:
+            parser.error("--expected-frontend-sha requires --frontend-url")
     try:
         if args.preflight_signing:
             require_signing_preflight(base_url)
             print("provider signing readiness passed")
             return 0
         else:
-            run(base_url, args.expected_release_sha, args.frontend_url)
+            run(
+                base_url,
+                args.expected_backend_sha,
+                args.frontend_url,
+                args.expected_frontend_sha,
+            )
     except SmokeFailure as error:
         print(f"release smoke failed: {error}", file=sys.stderr)
         return 1
-    print(f"release smoke passed for {args.expected_release_sha}")
+    print(f"release smoke passed for backend {args.expected_backend_sha}")
+    if args.expected_frontend_sha:
+        print(f"release smoke passed for frontend {args.expected_frontend_sha}")
     return 0
 
 
