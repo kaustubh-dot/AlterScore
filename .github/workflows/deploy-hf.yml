@@ -69,10 +69,10 @@ jobs:
           set -euo pipefail
           python scripts/ci/smoke_release.py --base-url "$BACKEND_URL" --preflight-signing
 
-      - name: Set up Node.js 20.19.0
+      - name: Set up Node.js 24
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20.19.0"
+          node-version: "24"
 
       - name: Build immutable backend release package
         shell: bash
@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@54.21.1 deploy . --prod --skip-domain --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
+          DEPLOYED_FRONTEND_URL="$(npx --yes vercel@69.5.0 deploy . --prod --skip-domain --token "$VERCEL_TOKEN" --build-env "VITE_RELEASE_SHA=$RELEASE_SHA" --yes)"
           case "$DEPLOYED_FRONTEND_URL" in
             (https://*) ;;
             (*) echo "Vercel did not return an HTTPS deployment URL" >&2; exit 1 ;;
@@ -115,7 +115,7 @@ jobs:
       - name: Promote staged frontend release
         shell: bash
         run: >-
-          npx --yes vercel@54.21.1 promote "$DEPLOYED_FRONTEND_URL"
+          npx --yes vercel@69.5.0 promote "$DEPLOYED_FRONTEND_URL"
           --token "$VERCEL_TOKEN" --yes
 
       - name: Run post-deploy v2 smoke checks
