@@ -205,7 +205,6 @@ def prepare_package(
 
     metadata = {
         "source_sha": release_sha,
-        "frontend_release_sha": release_sha,
         "backend_release_sha": release_sha,
         "contract_version": CONTRACT_VERSION,
         "assessment_version": ASSESSMENT_VERSION,

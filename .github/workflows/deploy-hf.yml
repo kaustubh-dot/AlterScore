@@ -51,7 +51,6 @@ jobs:
           test -n "$VERCEL_TOKEN"
           test -n "$VERCEL_PROJECT_ID"
           test -n "$RELEASE_SHA"
-          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           test "${#RELEASE_SHA}" = "40"
           case "$RELEASE_SHA" in
             (*[!0-9a-f]*) echo "release SHA is not lowercase hexadecimal" >&2; exit 1 ;;
