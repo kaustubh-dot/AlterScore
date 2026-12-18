@@ -16,8 +16,8 @@ Every public release must verify:
    creditworthiness, pricing, and human-validation claims;
 7. v1 `410 Gone`, unavailable analytics routes, and no retired-research
    imports in the serving graph;
-8. frontend lint, exact-release build, v2 contract tests, Phase 7 separation,
-   and Phase 8 release tests.
+8. frontend lint, exact-release build, and the complete frontend test suite,
+   including the quick trial.
 9. blocking backend quality/tests, serving-image build, readiness semantics,
    exact frontend/backend SHA parity, post-deploy smoke, and paired rollback
    verification.

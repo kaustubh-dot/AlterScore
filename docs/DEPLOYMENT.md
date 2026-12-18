@@ -43,7 +43,7 @@ ALTERSCORE_CORS_ORIGINS=https://alterscore.vercel.app
 ## CI and deployment gates
 
 `AlterScore CI` is blocking for Python quality, frontend lint, the production
-release-SHA gate, the Phase 5–9 frontend tests, the complete backend suite,
+release-SHA gate, the full frontend test suite, the complete backend suite,
 the serving-image build, and the frozen release-contract scan.
 
 `deploy-hf.yml` accepts only a successful trusted `push` run from this

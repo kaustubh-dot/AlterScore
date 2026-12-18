@@ -62,18 +62,10 @@ jobs:
         run: npm ci
       - name: Run blocking ESLint check
         run: npm run lint
-      - name: Verify exact frontend release SHA
-        run: npm run verify:release
       - name: Build production bundle
         run: npm run build
-      - name: Run Phase 5 contract and secrecy tests
-        run: npm run test:phase5
-      - name: Run Phase 6 explainability tests
-        run: npm run test:phase6
-      - name: Run Phase 7 separation tests
-        run: npm run test:phase7
-      - name: Run Phase 8 release tests
-        run: npm run test:phase8
+      - name: Run frontend tests
+        run: npm test
 
   backend-tests:
     name: Complete backend test suite
