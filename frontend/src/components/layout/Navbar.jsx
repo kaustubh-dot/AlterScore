@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Activity, ShieldCheck, Home, Volume2, VolumeX } from 'lucide-react';
-import useSound from '../../hooks/useSound';
+import { Activity, ShieldCheck, Home } from 'lucide-react';
 import usePageTransition from '../../hooks/usePageTransition';
 import './Navbar.css';
 
@@ -9,7 +8,6 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const { transitionTo } = usePageTransition();
-  const { muted, playClick, toggleMuted } = useSound();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,7 +29,7 @@ export default function Navbar() {
       <div className="navbar-container container">
         <button
           type="button"
-          onClick={() => { playClick(); transitionTo('/'); }}
+          onClick={() => transitionTo('/')}
           className="navbar-logo font-mono btn-logo-action"
           aria-label="Go to AlterScore home"
         >
@@ -39,21 +37,9 @@ export default function Navbar() {
           <span className="logo-text">AlterScore</span>
         </button>
         <div className="navbar-links">
-          <button
-            type="button"
-            onClick={() => {
-              toggleMuted();
-              playClick();
-            }}
-            className="navbar-icon-button"
-            aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-            aria-pressed={!muted}
-          >
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-          </button>
           {isDashboard ? (
             <button 
-              onClick={() => { playClick(); transitionTo('/'); }}
+              onClick={() => transitionTo('/')}
               className="navbar-link"
               aria-label="Go to home"
             >
@@ -62,7 +48,7 @@ export default function Navbar() {
             </button>
           ) : (
             <button 
-              onClick={() => { playClick(); transitionTo('/dashboard'); }}
+              onClick={() => transitionTo('/dashboard')}
               className="navbar-link"
               aria-label="Open my dashboard"
             >

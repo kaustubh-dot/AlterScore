@@ -12,7 +12,6 @@ import {
   saveSignedResult,
 } from '../lib/assessmentV2';
 import usePageTransition from '../hooks/usePageTransition';
-import useSound from '../hooks/useSound';
 import Modal from '../components/ui/Modal';
 import TrialResults from './TrialResults';
 import './Results.css';
@@ -126,7 +125,6 @@ function ResultHeader({ children, eyebrow, title, id }) {
 
 export default function Results() {
   const { transitionTo } = usePageTransition();
-  const { playClick } = useSound();
   const location = useLocation();
   const [result, setResult] = useState(() => getResultFromLocation(location));
   const [behaviorProfile] = useState(() => getBehaviorProfileFromLocation(location));
@@ -167,7 +165,6 @@ export default function Results() {
   ), [explanation]);
 
   const confirmClearResult = () => {
-    playClick();
     clearSignedResult();
     setResult(null);
   };
@@ -249,11 +246,6 @@ export default function Results() {
             <p>Judgement domain display score.</p>
           </article>
           <article className="summary-card">
-            <span className="card-kicker">300–850 view</span>
-            <h2 className="summary-value font-mono">{result.legacy_demo_score}</h2>
-            <p>Illustrative 300–850 transformation of the readiness index.</p>
-          </article>
-          <article className="summary-card">
             <span className="card-kicker">Verified result</span>
             <h2 className="summary-value summary-status">{result.integrity_status}</h2>
             <p>The server issued, validated, consumed, and signed this anonymous attempt.</p>
@@ -263,7 +255,7 @@ export default function Results() {
         {detailed && formula && (
           <details className="results-disclosure">
             <summary>
-              <span><strong>How your score was calculated</strong><small>See the exact weighted calculation and 300–850 illustration.</small></span>
+              <span><strong>How your score was calculated</strong><small>See the weighted calculation.</small></span>
               <span className="disclosure-action" aria-hidden="true">View details</span>
             </summary>
             <section className="results-section formula-section" aria-labelledby="formula-heading">
@@ -288,10 +280,6 @@ export default function Results() {
                 <strong>{formula.financial_decision_index} / 100</strong>
                 <code>{formula.weighted_total_exact} → half-up integer</code>
               </article>
-            </div>
-            <div className="formula-footer">
-              <span>Legacy illustration: <code>300 + floor((11 × {formula.financial_decision_index} + 1) ÷ 2)</code></span>
-              <strong>{formula.legacy_demo_score}</strong>
             </div>
             </section>
           </details>
@@ -520,10 +508,10 @@ export default function Results() {
         </section>
 
         <div className="actions-row visible">
-          <button type="button" className="btn btn-secondary" onClick={() => { playClick(); setClearModalOpen(true); }}>
+          <button type="button" className="btn btn-secondary" onClick={() => setClearModalOpen(true)}>
             <Trash2 size={16} aria-hidden="true" /> Clear session result
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => { playClick(); transitionTo('/assessment'); }}>
+          <button type="button" className="btn btn-primary" onClick={() => transitionTo('/assessment')}>
             <RefreshCw size={16} aria-hidden="true" /> Take another assessment
           </button>
         </div>
@@ -535,7 +523,7 @@ export default function Results() {
         confirmText="Clear result"
         cancelText="Keep result"
         onConfirm={confirmClearResult}
-        onCancel={() => { playClick(); setClearModalOpen(false); }}
+        onCancel={() => setClearModalOpen(false)}
       />
     </div>
   );

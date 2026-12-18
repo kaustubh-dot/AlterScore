@@ -630,10 +630,7 @@ def test_real_create_app_is_independent_of_archived_artifacts() -> None:
     with TestClient(main.create_app(settings), base_url="https://testserver") as client:
         live = client.get("/api/live")
         ready = client.get("/api/ready")
-        health = client.get("/api/health")
         assert live.status_code == 200
         assert live.json()["status"] == "ok"
         assert ready.status_code == 200
         assert ready.json()["status"] == "ready"
-        assert health.status_code == 200
-        assert health.json()["service"] == "public-v2"

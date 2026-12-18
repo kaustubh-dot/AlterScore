@@ -9,7 +9,6 @@ import {
   isCancellationError,
   isTimeoutError,
 } from '../utils/apiErrors';
-import useSound from '../hooks/useSound';
 import './Processing.css';
 
 const PROCESSING_STEPS = [
@@ -35,7 +34,6 @@ export default function Processing({ form, submission, onComplete, onBack, onFre
   ));
   const [error, setError] = useState(null);
   const requestRecordRef = useRef(null);
-  const { playStep } = useSound();
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,14 +41,10 @@ export default function Processing({ form, submission, onComplete, onBack, onFre
     if (activeStep >= PROCESSING_STEPS.length) return undefined;
 
     const timeout = window.setTimeout(() => {
-      setActiveStep((previous) => {
-        const next = previous + 1;
-        playStep();
-        return next;
-      });
+      setActiveStep((previous) => previous + 1);
     }, 420);
     return () => window.clearTimeout(timeout);
-  }, [activeStep, playStep]);
+  }, [activeStep]);
 
   useEffect(() => {
     let record = requestRecordRef.current;

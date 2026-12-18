@@ -14,7 +14,7 @@ Every public release must verify:
 5. session-only detailed evidence with no token or raw submission persistence;
 6. public-boundary language that excludes repayment, lending, approval,
    creditworthiness, pricing, and human-validation claims;
-7. v1 `410 Gone`, unavailable analytics routes, and no retired-research
+7. unavailable legacy scoring and analytics routes and no retired-research
    imports in the serving graph;
 8. frontend lint, exact-release build, and the complete frontend test suite,
    including the quick trial.

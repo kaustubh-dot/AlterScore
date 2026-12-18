@@ -1,13 +1,11 @@
 import { AlertCircle, ArrowRight, Lightbulb, RefreshCw, ShieldCheck } from 'lucide-react';
 import usePageTransition from '../hooks/usePageTransition';
-import useSound from '../hooks/useSound';
 import { clearStoredTrialResult } from '../lib/trialAssessment';
 
 const formatMoney = (value) => `₹${value.toLocaleString('en-IN')}`;
 
 export default function TrialResults({ result }) {
   const { transitionTo } = usePageTransition();
-  const { playClick } = useSound();
   const ringOffset = 440 - (440 * result.score) / 100;
 
   return (
@@ -59,8 +57,8 @@ export default function TrialResults({ result }) {
         </details>
 
         <div className="actions-row visible">
-          <button type="button" className="btn btn-secondary" onClick={() => { playClick(); transitionTo('/assessment?mode=trial'); }}><RefreshCw size={16} aria-hidden="true" /> Retry quick trial</button>
-          <button type="button" className="btn btn-primary" onClick={() => { playClick(); clearStoredTrialResult(); transitionTo('/assessment'); }}>Take full assessment <ArrowRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="btn btn-secondary" onClick={() => transitionTo('/assessment?mode=trial')}><RefreshCw size={16} aria-hidden="true" /> Retry quick trial</button>
+          <button type="button" className="btn btn-primary" onClick={() => { clearStoredTrialResult(); transitionTo('/assessment'); }}>Take full assessment <ArrowRight size={16} aria-hidden="true" /></button>
         </div>
       </main>
     </div>

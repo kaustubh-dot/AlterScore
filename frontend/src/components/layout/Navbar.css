@@ -59,8 +59,7 @@
   gap: var(--space-2);
 }
 
-.navbar-link,
-.navbar-icon-button {
+.navbar-link {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -81,29 +80,18 @@
   transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
 
-.navbar-icon-button {
-  width: 44px;
-  height: 44px;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-}
-
-.navbar-link:focus-visible,
-.navbar-icon-button:focus-visible {
+.navbar-link:focus-visible {
   color: var(--text-primary);
   border-color: var(--border-strong);
   background: var(--surface-subtle);
 }
 
-.navbar-link svg,
-.navbar-icon-button svg {
+.navbar-link svg {
   color: var(--text-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .navbar-link:hover,
-  .navbar-icon-button:hover {
+  .navbar-link:hover {
     color: var(--text-primary);
     border-color: var(--border-strong);
     background: var(--surface-subtle);
@@ -111,8 +99,7 @@
   }
 }
 
-.navbar-link:active,
-.navbar-icon-button:active {
+.navbar-link:active {
   transform: translateY(0);
 }
 
@@ -185,18 +172,12 @@
     white-space: nowrap;
   }
 
-  .navbar-link svg,
-  .navbar-icon-button svg {
+  .navbar-link svg {
     width: 16px;
     height: 16px;
   }
 
   .navbar-link span {
     display: none;
-  }
-
-  .navbar-icon-button {
-    width: 44px;
-    height: 44px;
   }
 }

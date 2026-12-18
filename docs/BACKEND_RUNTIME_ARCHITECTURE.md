@@ -35,15 +35,9 @@ verification remains a redacted public proof.
 
 ## Retired and isolated surfaces
 
-`POST /api/score` and `/api/debug-score` are dependency-free `410 Gone`
-tombstones. Former analytics routes are not registered. The old scorer,
-artifact loader, parsers, explainers, training scripts, serialized models, and
-legacy tests are absent from the production branch and are not imported by
-`backend/app`.
-
-The frontend Research Lab is static and direct-link-only. It describes the
-project history without making network calls, reading result state, or
-influencing public scoring.
+Former scoring and analytics routes are unregistered. The README documents
+the historical experiments. The public runtime contains the deterministic
+scorer and its serving dependencies.
 
 ## Production image boundary
 

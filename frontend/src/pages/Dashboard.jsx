@@ -7,7 +7,6 @@ import {
   isV2DetailedResult,
 } from '../lib/assessmentV2';
 import usePageTransition from '../hooks/usePageTransition';
-import useSound from '../hooks/useSound';
 import Modal from '../components/ui/Modal';
 import './Dashboard.css';
 
@@ -18,7 +17,6 @@ function displayScore(value, detailed) {
 
 export default function Dashboard() {
   const { transitionTo } = usePageTransition();
-  const { playClick } = useSound();
   const [result, setResult] = useState(getStoredSignedResult);
   const [clearModalOpen, setClearModalOpen] = useState(false);
 
@@ -41,7 +39,6 @@ export default function Dashboard() {
   const detailed = isV2DetailedResult(result);
   const verificationUrl = getV2VerificationUrl(result.result_id);
   const confirmClearResult = () => {
-    playClick();
     clearSignedResult();
     setResult(null);
   };
@@ -80,7 +77,6 @@ export default function Dashboard() {
               <div className="dashboard-metric-list">
                 <div><span>Financial knowledge</span><strong className="font-mono">{displayScore(result.objective_score, detailed)}</strong></div>
                 <div><span>Decision judgement</span><strong className="font-mono">{displayScore(result.judgment_score, detailed)}</strong></div>
-                <div><span>Illustrative transformation</span><strong className="font-mono">{result.legacy_demo_score}</strong></div>
               </div>
             </section>
             <section className="dashboard-panel-card glass" aria-labelledby="dashboard-integrity-heading">
@@ -97,8 +93,8 @@ export default function Dashboard() {
         </div>
 
         <div className="dashboard-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => { playClick(); setClearModalOpen(true); }}><Trash2 size={16} aria-hidden="true" /> Clear session result</button>
-          <button type="button" className="btn btn-primary" onClick={() => { playClick(); transitionTo('/assessment'); }}>Take another assessment</button>
+          <button type="button" className="btn btn-secondary" onClick={() => setClearModalOpen(true)}><Trash2 size={16} aria-hidden="true" /> Clear session result</button>
+          <button type="button" className="btn btn-primary" onClick={() => transitionTo('/assessment')}>Take another assessment</button>
         </div>
       </main>
       <Modal
@@ -108,7 +104,7 @@ export default function Dashboard() {
         confirmText="Clear result"
         cancelText="Keep result"
         onConfirm={confirmClearResult}
-        onCancel={() => { playClick(); setClearModalOpen(false); }}
+        onCancel={() => setClearModalOpen(false)}
       />
     </div>
   );

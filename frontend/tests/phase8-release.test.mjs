@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   FRONTEND_RELEASE_SHA,
   RELEASE_METADATA,
-  isMatchingReleaseMetadata,
+  isCompatibleReleaseMetadata,
 } from '../src/lib/releaseMetadata.js';
 
 const frontendRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,24 +25,28 @@ async function collectFiles(directory) {
   return files;
 }
 
-test('frontend release metadata is frozen and rejects mismatched backend releases', () => {
+test('frontend accepts different commits with compatible assessment versions', () => {
   assert.deepEqual(RELEASE_METADATA, {
     contract_version: '2.0',
     assessment_version: 'india-en-3.0.0',
     scoring_policy_version: 'readiness-rubric-1.1.0',
   });
   assert.equal(FRONTEND_RELEASE_SHA, 'local');
-  assert.equal(isMatchingReleaseMetadata({ ...RELEASE_METADATA, release_sha: 'local' }), true);
-  assert.equal(isMatchingReleaseMetadata({ ...RELEASE_METADATA, release_sha: 'other-release' }), false);
-  assert.equal(isMatchingReleaseMetadata({ ...RELEASE_METADATA, release_sha: 'local', extra: true }), true);
+  assert.equal(isCompatibleReleaseMetadata({ ...RELEASE_METADATA, release_sha: 'local' }), true);
+  const backendRelease = { ...RELEASE_METADATA, release_sha: 'a'.repeat(40) };
+  assert.equal(isCompatibleReleaseMetadata(backendRelease), true);
+  assert.equal(isCompatibleReleaseMetadata({ ...backendRelease, release_sha: 'invalid' }), false);
+  for (const field of Object.keys(RELEASE_METADATA)) {
+    assert.equal(isCompatibleReleaseMetadata({ ...backendRelease, [field]: 'incompatible' }), false);
+  }
+  assert.equal(isCompatibleReleaseMetadata({ ...RELEASE_METADATA, release_sha: 'local', extra: true }), true);
 });
 
-test('assessment transport preflights liveness and checks release metadata on form and score', async () => {
+test('assessment transport checks compatible versions on form and score', async () => {
   const api = await readFile(join(frontendRoot, 'src/lib/api.js'), 'utf8');
   const errors = await readFile(join(frontendRoot, 'src/utils/apiErrors.js'), 'utf8');
-  assert.match(api, /fetchV2Live/);
-  assert.match(api, /assertMatchingRelease/);
-  assert.match(api, /api\.get\('\/live'/);
+  assert.doesNotMatch(api, /fetchV2Live/);
+  assert.match(api, /assertCompatibleRelease/);
   assert.match(api, /api\.get\('\/v2\/assessment\/form'/);
   assert.match(api, /api\.post\('\/v2\/assessment\/score'/);
   assert.match(api, /release_mismatch/);

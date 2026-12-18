@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import useSound from '../../hooks/useSound';
 import { prefersReducedMotion } from '../../lib/motionPreferences';
 
 export default function MagneticButton({
@@ -13,7 +12,6 @@ export default function MagneticButton({
 }) {
   const ref = useRef(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const { playClick, playHover } = useSound();
 
   const handleMouseMove = (e) => {
     if (disabled || prefersReducedMotion() || !ref.current) return;
@@ -31,21 +29,6 @@ export default function MagneticButton({
     setPosition({ x: 0, y: 0 });
   };
 
-  const handleMouseEnter = () => {
-    if (!disabled) {
-      playHover();
-    }
-  };
-
-  const handleClick = (e) => {
-    if (!disabled) {
-      playClick();
-      if (onClick) {
-        onClick(e);
-      }
-    }
-  };
-
   const isIdle = position.x === 0 && position.y === 0;
   const reducedMotion = prefersReducedMotion();
   const style = {
@@ -61,8 +44,7 @@ export default function MagneticButton({
       ref={ref}
       type={type}
       className={`btn btn-${variant} ${className}`}
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
+      onClick={onClick}
       disabled={disabled}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}

@@ -22,7 +22,6 @@ import {
 } from '../utils/apiErrors';
 import Processing from './Processing';
 import usePageTransition from '../hooks/usePageTransition';
-import useSound from '../hooks/useSound';
 import TrialAssessment from './TrialAssessment';
 import './Assessment.css';
 
@@ -55,7 +54,6 @@ function buildBehaviorProfileDisplay(form, scoreData) {
 
 function FullAssessment() {
   const { transitionTo } = usePageTransition();
-  const { playClick, playSelect, playSuccess } = useSound();
   const [hasStarted, setHasStarted] = useState(false);
   const [form, setForm] = useState(null);
   const [formStatus, setFormStatus] = useState('idle');
@@ -133,10 +131,9 @@ function FullAssessment() {
   }, []);
 
   const handleBegin = useCallback(() => {
-    playClick();
     setHasStarted(true);
     loadForm().catch(() => {});
-  }, [loadForm, playClick]);
+  }, [loadForm]);
 
   const handleFreshAttempt = useCallback(() => {
     actionLockRef.current = false;
@@ -163,8 +160,7 @@ function FullAssessment() {
     if (!currentStep) return;
     setAnswers((previous) => ({ ...previous, [currentStep.id]: optionId }));
     setValidationMessage('');
-    playSelect();
-  }, [currentStep, playSelect]);
+  }, [currentStep]);
 
   const goForward = useCallback(() => {
     if (!currentStep || isSubmitting || actionLockRef.current) return;
@@ -177,7 +173,6 @@ function FullAssessment() {
 
     if (!isLast) {
       actionLockRef.current = true;
-      playClick();
       setDirection('exit');
       window.setTimeout(() => {
         setCurrentIndex((previous) => previous + 1);
@@ -200,19 +195,17 @@ function FullAssessment() {
     try {
       actionLockRef.current = true;
       const payload = buildScoreSubmission(form, answers);
-      playSuccess();
       setSubmissionPayload(payload);
       setIsSubmitting(true);
     } catch (error) {
       actionLockRef.current = false;
       setValidationMessage(error.message || 'Please review the issued answers.');
     }
-  }, [answers, currentAnswer, currentStep, form, isLast, isSubmitting, playClick, playSuccess]);
+  }, [answers, currentAnswer, currentStep, form, isLast, isSubmitting]);
 
   const goBackward = useCallback(() => {
     if (isFirst || isSubmitting || actionLockRef.current) return;
     actionLockRef.current = true;
-    playClick();
     setDirection('exit');
     window.setTimeout(() => {
       setCurrentIndex((previous) => previous - 1);
@@ -222,16 +215,14 @@ function FullAssessment() {
         actionLockRef.current = false;
       }, 50);
     }, 180);
-  }, [isFirst, isSubmitting, playClick]);
+  }, [isFirst, isSubmitting]);
 
   const handleReset = () => {
-    playClick();
     setResetModalOpen(true);
   };
 
   const confirmReset = () => {
     actionLockRef.current = false;
-    playClick();
     setAnswers({});
     setCurrentIndex(0);
     setValidationMessage('');
@@ -240,12 +231,10 @@ function FullAssessment() {
   };
 
   const handleExit = () => {
-    playClick();
     setExitModalOpen(true);
   };
 
   const confirmExit = () => {
-    playClick();
     setExitModalOpen(false);
     transitionTo('/');
   };
@@ -389,7 +378,7 @@ function FullAssessment() {
           confirmText="Exit"
           cancelText="Stay"
           onConfirm={confirmExit}
-          onCancel={() => { playClick(); setExitModalOpen(false); }}
+          onCancel={() => setExitModalOpen(false)}
         />
       </main>
     );
@@ -434,7 +423,7 @@ function FullAssessment() {
           confirmText="Exit"
           cancelText="Stay"
           onConfirm={confirmExit}
-          onCancel={() => { playClick(); setExitModalOpen(false); }}
+          onCancel={() => setExitModalOpen(false)}
         />
       </main>
     );
@@ -530,7 +519,7 @@ function FullAssessment() {
         confirmText="Reset"
         cancelText="Cancel"
         onConfirm={confirmReset}
-        onCancel={() => { playClick(); setResetModalOpen(false); }}
+        onCancel={() => setResetModalOpen(false)}
       />
 
       <Modal
@@ -540,7 +529,7 @@ function FullAssessment() {
         confirmText="Exit"
         cancelText="Stay"
         onConfirm={confirmExit}
-        onCancel={() => { playClick(); setExitModalOpen(false); }}
+        onCancel={() => setExitModalOpen(false)}
       />
     </main>
   );

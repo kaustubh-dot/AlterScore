@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { isMatchingReleaseMetadata } from './releaseMetadata.js';
+import { isCompatibleReleaseMetadata } from './releaseMetadata.js';
 
 export function normalizeApiBaseUrl(rawValue) {
   if (!rawValue) {
@@ -50,25 +50,19 @@ function getSecureApiTransportError() {
   return null;
 }
 
-function assertMatchingRelease(response) {
-  if (!isMatchingReleaseMetadata(response?.data)) {
-    const error = new Error('The frontend and assessment API releases do not match.');
+function assertCompatibleRelease(response) {
+  if (!isCompatibleReleaseMetadata(response?.data)) {
+    const error = new Error('The assessment API version is incompatible with this client.');
     error.code = 'release_mismatch';
     throw error;
   }
   return response;
 }
 
-export function fetchV2Live(config = {}) {
-  const transportError = getSecureApiTransportError();
-  if (transportError) return Promise.reject(transportError);
-  return api.get('/live', config).then(assertMatchingRelease);
-}
-
 export function fetchV2AssessmentForm(config = {}) {
   const transportError = getSecureApiTransportError();
   if (transportError) return Promise.reject(transportError);
-  return fetchV2Live(config).then(() => api.get('/v2/assessment/form', config).then(assertMatchingRelease));
+  return api.get('/v2/assessment/form', config).then(assertCompatibleRelease);
 }
 
 export function submitV2Assessment(form, submission, config = {}) {
@@ -79,7 +73,7 @@ export function submitV2Assessment(form, submission, config = {}) {
     Authorization: `Bearer ${form.attempt_token}`,
   };
   return api.post('/v2/assessment/score', submission, { ...config, headers })
-    .then(assertMatchingRelease);
+    .then(assertCompatibleRelease);
 }
 
 export function getV2VerificationUrl(resultId) {

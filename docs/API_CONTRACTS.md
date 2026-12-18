@@ -9,17 +9,12 @@ repayment predictor, approval system, or source of financial offers.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/live` | Artifact-independent process liveness. |
-| `GET` | `/api/health` | Temporary liveness-compatible probe for existing monitors. |
 | `GET` | `/api/ready` | v2 readiness with six serving checks. |
 | `GET` | `/api/v2/assessment/form` | Issue one anonymous, single-use assessment form. |
 | `POST` | `/api/v2/assessment/score` | Score an issued form over HTTPS. |
 | `GET` | `/api/v2/results/verify/{result_id}` | Verify the redacted signed result projection. |
-| `POST` | `/api/score` | Retired model-backed route; always `410 Gone`. |
-| `POST` | `/api/debug-score` | Retired model-backed debug route; always `410 Gone`. |
 
-There is no `/api/v1/score` compatibility alias. The former analytics paths
-are not registered and return `404`; research material cannot affect public
-results.
+Former scoring, health compatibility, and analytics routes return `404`.
 
 ## Frozen versions
 
@@ -56,7 +51,7 @@ evidence or behavior values.
 The successful score response contains:
 
 - `financial_decision_index`, an integer from 0 through 100;
-- `legacy_demo_score`, an illustrative integer from 300 through 850;
+- `legacy_demo_score`, a 300–850 compatibility field retained in v2 responses;
 - decimal-2 `objective_score` and `judgment_score` display values;
 - `behavior_profile`, which is unscored self-reflection;
 - `limitations`, integrity metadata, signature, explanation digest, and the

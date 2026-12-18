@@ -5,15 +5,12 @@ import Footer from './components/layout/Footer';
 import Landing from './pages/Landing';
 import Assessment from './pages/Assessment';
 import Preloader from './components/ui/Preloader';
-import useLenis from './hooks/useLenis';
-import useSound from './hooks/useSound';
 import { PageTransitionProvider } from './hooks/PageTransitionContext';
 import { getSessionStorage, readStorageItem, writeStorageItem } from './lib/safeStorage';
 import './styles/global.css';
 
 const Results = lazy(() => import('./pages/Results'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
-const ResearchLab = lazy(() => import('./pages/ResearchLab'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function AppContent() {
@@ -21,10 +18,9 @@ function AppContent() {
     return readStorageItem(getSessionStorage(), 'alterscore_preloader_seen') !== 'true';
   });
   const location = useLocation();
-  const { initAudio } = useSound();
-
-  // Initialize Lenis smooth scroll
-  useLenis();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   useEffect(() => {
     if (showPreloader) return undefined;
@@ -56,26 +52,6 @@ function AppContent() {
     };
   }, [showPreloader]);
 
-  // Resume audio only for users who explicitly enabled sound earlier.
-  useEffect(() => {
-    const handleFirstInteraction = () => {
-      initAudio();
-      window.removeEventListener('click', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
-    };
-
-    window.addEventListener('click', handleFirstInteraction);
-    window.addEventListener('keydown', handleFirstInteraction);
-    window.addEventListener('touchstart', handleFirstInteraction);
-
-    return () => {
-      window.removeEventListener('click', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
-    };
-  }, [initAudio]);
-
   const handlePreloadComplete = () => {
     writeStorageItem(getSessionStorage(), 'alterscore_preloader_seen', 'true');
     setShowPreloader(false);
@@ -106,7 +82,6 @@ function AppContent() {
               <Route path="/assessment" element={<Assessment />} />
               <Route path="/results" element={<Results />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/research" element={<ResearchLab />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

@@ -55,12 +55,15 @@ The assessment lifecycle is intentionally short and explicit:
 ## Runtime boundaries
 
 - The public v2 API is deterministic and does not depend on ML packages or model artifacts.
-- Retired model-backed v1 routes return `410 Gone`; they are not part of the current scoring path.
 - Answer keys and rubric logic stay on the server for the full assessment.
 - Attempts and verification records are bounded in memory, so a restart can invalidate active tokens.
 - The product does not collect accounts, identity documents, device fingerprints, credit history, or lender data.
 
 The boundary is documented in [`docs/BACKEND_RUNTIME_ARCHITECTURE.md`](docs/BACKEND_RUNTIME_ARCHITECTURE.md), [`docs/DATA_SCHEMA.md`](docs/DATA_SCHEMA.md), and [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md).
+
+## Historical research
+
+Earlier experiments used synthetic labels, generated data, and synthetic fairness reports. Metrics such as AUC measured how well the experimental model recovered the generated signal. They provide no evidence about real borrowers, repayment outcomes, or population fairness. Public assessments use the deterministic rubric.
 
 ## Repository layout
 

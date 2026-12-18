@@ -211,16 +211,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20.19.0"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Build exact frontend release
-        working-directory: frontend
-        env:
-          VITE_RELEASE_SHA: ${{ needs.validate-release.outputs.release_sha }}
-        run: |
-          npm ci
-          npm run build
 
       - name: Promote exact frontend release
         shell: bash

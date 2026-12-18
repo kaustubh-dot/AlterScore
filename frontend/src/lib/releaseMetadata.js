@@ -16,12 +16,14 @@ if (isProductionBuild && !/^[0-9a-f]{40}$/.test(FRONTEND_RELEASE_SHA)) {
   throw new Error('VITE_RELEASE_SHA must be the exact 40-character release commit SHA.');
 }
 
-export function isMatchingReleaseMetadata(value) {
+export function isCompatibleReleaseMetadata(value) {
   return value !== null
     && typeof value === 'object'
     && !Array.isArray(value)
     && value.contract_version === RELEASE_METADATA.contract_version
     && value.assessment_version === RELEASE_METADATA.assessment_version
     && value.scoring_policy_version === RELEASE_METADATA.scoring_policy_version
-    && value.release_sha === FRONTEND_RELEASE_SHA;
+    && typeof value.release_sha === 'string'
+    && (/^[0-9a-f]{40}$/.test(value.release_sha)
+      || (!isProductionBuild && value.release_sha === 'local'));
 }

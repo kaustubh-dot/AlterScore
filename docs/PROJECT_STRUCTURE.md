@@ -12,7 +12,7 @@ repository.
 | `backend/app/instrument/` | Canonical server-owned objective and judgment instrument |
 | `backend/app/branching/` | Deterministic financial-state transitions and replays |
 | `backend/app/unified_scoring/` | Frozen score composition and explanation construction |
-| `frontend/` | Assessment, processing, explainable results, dashboard, and static Research Lab |
+| `frontend/` | Assessment, quick trial, explainable results, and dashboard |
 | `tests/` | Public v2, instrument, branching, unified-scoring, and Phase 7 coverage |
 | `docs/` | Active contract, architecture, setup, deployment, rollback, and governance docs |
 

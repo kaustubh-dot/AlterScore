@@ -28,25 +28,20 @@ def _client() -> TestClient:
     return TestClient(create_app(settings), base_url="https://testserver")
 
 
-def test_legacy_scoring_is_explicitly_retired_without_a_v1_alias() -> None:
+def test_legacy_routes_are_unregistered() -> None:
     with _client() as client:
-        for path in ("/api/score", "/api/debug-score"):
-            response = client.post(path, json={"answers": {}})
-            assert response.status_code == 410
-            assert response.json()["error"]["code"] == "legacy_route_retired"
+        for path in ("/api/score", "/api/debug-score", "/api/v1/score"):
+            assert client.post(path, json={}).status_code == 404
 
-        assert client.post("/api/v1/score", json={}).status_code == 404
+        assert client.get("/api/health").status_code == 404
 
 
-def test_public_readiness_and_health_do_not_require_model_artifacts() -> None:
+def test_public_readiness_and_liveness_do_not_require_model_artifacts() -> None:
     with _client() as client:
         live = client.get("/api/live")
-        health = client.get("/api/health")
         ready = client.get("/api/ready")
 
         assert live.status_code == 200
-        assert health.status_code == 200
-        assert health.json()["service"] == "public-v2"
         assert ready.status_code == 200
         assert ready.json()["status"] == "ready"
         assert {check["name"] for check in ready.json()["checks"]} == {
@@ -144,27 +139,16 @@ def test_automation_does_not_execute_archived_research_paths() -> None:
         assert forbidden not in combined, forbidden
 
 
-def test_research_lab_is_static_and_states_the_frozen_boundary() -> None:
-    source = (REPO_ROOT / "frontend" / "src" / "pages" / "ResearchLab.jsx").read_text(
-        encoding="utf-8"
-    )
-    lowered = source.lower()
-    for required in (
-        "synthetic",
-        "fairness",
-        "auc",
-        "generated data",
-        "does not score public assessments",
-    ):
-        assert required in lowered
-    for forbidden in ("api.js", "assessmentv2", "questions.js", "sessionstorage"):
-        assert forbidden not in lowered
+def test_research_disclosure_is_documented_without_a_public_route() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8").lower()
+    for required in ("synthetic", "fairness", "auc", "generated data"):
+        assert required in readme
 
     app_source = (REPO_ROOT / "frontend" / "src" / "App.jsx").read_text(
         encoding="utf-8"
     )
-    assert "ResearchLab" in app_source
-    assert "/research" in app_source
+    assert "ResearchLab" not in app_source
+    assert "/research" not in app_source
     assert "/admin" not in app_source
     assert "questions.js" not in "\n".join(
         path.read_text(encoding="utf-8")

@@ -8,19 +8,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const frontendRoot = path.resolve(here, '..');
 const read = (relativePath) => fs.readFileSync(path.join(frontendRoot, relativePath), 'utf8');
 
-test('Research Lab is static, direct-link-only, and preserves the public boundary', () => {
+test('research and admin routes are absent from the public app', () => {
   const app = read('src/App.jsx');
-  const lab = read('src/pages/ResearchLab.jsx').toLowerCase();
 
-  assert.match(app, /ResearchLab/);
-  assert.match(app, /path="\/research"/);
-  assert.doesNotMatch(app, /path="\/admin"/);
-  for (const phrase of ['synthetic', 'fairness', 'auc', 'generated data', 'does not score public assessments']) {
-    assert.match(lab, new RegExp(phrase));
-  }
-  for (const forbidden of ['api.js', 'assessmentv2', 'questions.js', 'sessionstorage']) {
-    assert.doesNotMatch(lab, new RegExp(forbidden, 'i'));
-  }
+  assert.doesNotMatch(app, /ResearchLab|path="\/(research|admin)"/);
 });
 
 test('legacy client question data is absent from the active frontend graph', () => {

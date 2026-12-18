@@ -31,8 +31,8 @@ not bypass the remote transport boundary.
 
 Vercel builds the app from this directory. `frontend/.env.production` points
 the deployed SPA at the Hugging Face Spaces backend. Each production build
-must receive the exact backend release SHA through `VITE_RELEASE_SHA`; the
-release gate rejects missing or local values.
+must receive its commit SHA through `VITE_RELEASE_SHA`. The browser checks
+the API contract, assessment, and scoring-policy versions at runtime.
 
 Useful checks:
 

@@ -8,8 +8,7 @@ The serving backend exposes the anonymous, deterministic v2 assessment:
 - `GET /api/live`
 - `GET /api/ready`
 
-The former model-backed `POST /api/score` and `/api/debug-score` routes return
-`410 Gone`. Former analytics routes are not registered. The public runtime does
+Former model-backed scoring and analytics routes are not registered. The public runtime does
 not import or load model artifacts, explainers, NLP packages, training scripts,
 or the retired synthetic XGBoost source. Retired source and artifacts are not
 part of the production repository.

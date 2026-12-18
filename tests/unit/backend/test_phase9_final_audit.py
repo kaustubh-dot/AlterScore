@@ -398,13 +398,12 @@ def test_phase9_production_dependencies_use_one_hash_locked_release_graph() -> N
     assert "http://" not in lock
 
 
-def test_phase9_preflight_allows_only_explicit_legacy_bootstrap(monkeypatch) -> None:
+def test_phase9_preflight_requires_existing_readiness(monkeypatch) -> None:
     smoke = _load_script("smoke_release.py", "phase9_smoke_runner")
     monkeypatch.setattr(
         smoke,
         "_request",
         lambda *args, **kwargs: smoke.HttpResult(404, {}, {}),
     )
-    smoke.require_signing_preflight("https://backend.example", allow_legacy_404=True)
     with pytest.raises(smoke.SmokeFailure, match="expected HTTP 200 or 503"):
         smoke.require_signing_preflight("https://backend.example")

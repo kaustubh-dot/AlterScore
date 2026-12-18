@@ -380,6 +380,7 @@ test('retains a bounded signed explanation projection without raw submission or 
     })),
   };
   assert.equal(isV2ScoreResponse(result), true);
+  assert.equal(isV2ScoreResponse({ ...result, release_sha: 'a'.repeat(40) }), true);
   const detailed = toV2DetailedResult(result);
   assert.equal(isV2DetailedResult(detailed), true);
   const summary = toSignedResultSummary(result);
@@ -415,13 +416,13 @@ test('cleans malformed or expired signed-summary cache entries instead of render
   assert.equal(saveSignedResult(expired, now, storage), false);
   assert.equal(storage.getItem(V2_RESULT_STORAGE_KEY), null);
 
-  const staleRelease = toSignedResultSummary({
+  const otherRelease = toSignedResultSummary({
     ...makeResult('2026-07-16T10:00:00Z'),
     release_sha: '0'.repeat(40),
   });
-  assert.equal(isV2SignedResultSummary(staleRelease), false);
-  assert.equal(saveSignedResult(staleRelease, now, storage), false);
-  assert.equal(storage.getItem(V2_RESULT_STORAGE_KEY), null);
+  assert.equal(isV2SignedResultSummary(otherRelease), true);
+  assert.equal(saveSignedResult(otherRelease, now, storage), true);
+  assert.deepEqual(getStoredSignedResult(now, storage), otherRelease);
 
   const malformed = toSignedResultSummary(makeResult());
   delete malformed.limitations;

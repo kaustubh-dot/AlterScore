@@ -53,8 +53,7 @@ python scripts/ci/smoke_release.py \
    and six `pass` statuses.
 4. Complete one HTTPS form/score/verification smoke test and confirm the
    verification response is redacted.
-5. Confirm `POST /api/score` returns `410 Gone` and former analytics routes
-   remain unavailable.
+5. Confirm former scoring and analytics routes remain unavailable.
 6. Record the rollback reason, selected SHA, signing-key reference, workflow
    run, and smoke result.
 
@@ -64,7 +63,7 @@ python scripts/ci/smoke_release.py \
 | --- | --- | --- |
 | `/api/live` fails | Process or image startup failure | Inspect serving logs and restore the last reviewed pair. |
 | `/api/ready` is `503` or not ready | Missing signing configuration, invalid release SHA, or serving-store/instrument failure | Restore the exact runtime configuration and inspect all six checks. |
-| Frontend reports a release mismatch | Frontend/backend were not built from the same SHA | Restore the matching pair; do not bypass the client preflight. |
+| Frontend reports different assessment versions | Contract, assessment, or scoring-policy versions differ | Restore a compatible frontend and API pair. |
 | Verification is unavailable | Bounded in-memory state was lost or expired | Treat the result as unavailable and issue a fresh attempt. |
 | Smoke replay check fails | Single-use attempt boundary changed | Stop traffic and restore the last reviewed pair. |
 

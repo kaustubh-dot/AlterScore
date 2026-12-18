@@ -8,7 +8,6 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api.v1.router import api_router
 from backend.app.api.v2.router import router as api_v2_router
 from backend.app.api.v2.service import AnonymousAssessmentService
 from backend.app.core.settings import Settings, get_settings
@@ -40,7 +39,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
-    app.include_router(api_router, prefix="/api")
     app.include_router(api_v2_router, prefix="/api")
 
     @app.middleware("http")
@@ -50,8 +48,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ) or request.url.path in {
             "/api/live",
             "/api/ready",
-            "/api/score",
-            "/api/debug-score",
         }
         if is_public_route:
             # Keep the source address only long enough for the v2 limiter to

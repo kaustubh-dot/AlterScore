@@ -32,9 +32,8 @@ python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 
 Remote and production-like v2 form and score requests require HTTPS. Loopback
 HTTP is accepted only in local/test/development environments, so the commands
-above work without a development certificate. `/api/live` is liveness,
-`/api/health` is a compatibility probe, and `/api/ready` reports semantic
-readiness only when all six frozen checks pass.
+above work without a development certificate. `/api/live` reports liveness, and
+`/api/ready` reports readiness when all six checks pass.
 
 ## Frontend
 
@@ -72,5 +71,4 @@ running `npm.cmd run build`.
 | `backend/app/api/v2/service.py` | Anonymous attempt, scoring, signing, and verification service |
 | `backend/requirements.txt` | Serving-only dependency contract |
 | `backend/requirements.lock` | Linux production serving dependencies with package hashes |
-| `frontend/src/pages/ResearchLab.jsx` | Static historical-research disclosure |
 | `docs/API_CONTRACTS.md` | Public v2 route and payload contract |

@@ -18,9 +18,10 @@ backend_release_sha=<same exact reviewed commit>
 ```
 
 The frontend CI job requires `VITE_RELEASE_SHA=$GITHUB_SHA` before building.
-Vercel must provide the same value for its production build. The frontend
-rejects missing or local production release values and preflights the backend
-`/api/live` metadata before issuing a form request.
+Vercel uses the reviewed SHA to identify the production build. The browser
+checks the contract, assessment, and scoring-policy versions on form and
+score responses. The commit SHA identifies the deployed code for smoke tests
+and rollback.
 
 The backend image receives `ALTERSCORE_RELEASE_SHA` through the Docker build
 argument. Production readiness also requires a non-local
@@ -54,8 +55,9 @@ signing-key-version, signing-secret, and frontend configuration values before
 changing either target. Missing credentials fail the job; they are never
 treated as a successful skip.
 
-The trusted release workflow builds and promotes the Vercel production bundle
-from the same reviewed SHA with `VITE_RELEASE_SHA` set to that SHA. Disable
+Vercel builds and promotes the production bundle from the reviewed commit
+using its SHA as `VITE_RELEASE_SHA`. CI builds once for validation. The
+deploy and rollback jobs let Vercel build the production artifact. Disable
 provider-side Git auto-promotion for the production Vercel target; the
 workflow is the deployment authority. The canonical production target is
 bound in the reviewed workflow, while the Vercel CLI's unique deployment URL
@@ -65,18 +67,14 @@ The Vercel CLI is version-pinned in both forward deployment and rollback so a
 mutable `latest` package is not executed with production credentials.
 
 Before any deployment or rollback, configure the hosting provider with the
-same signing secret stored in the Actions secret store. For the one-time v1 to
-v2 migration, a 404 from the retired `/api/ready` endpoint is accepted as an
-explicit bootstrap state; every later release requires the existing readiness
-signing check to pass before publication. The post-deploy smoke gate remains
-mandatory in both cases, so a new package cannot be recorded as released until
-the v2 readiness and scoring contract pass. The package itself binds the
+same signing secret stored in the Actions secret store. Publication requires
+the provider's signing readiness check to pass. The post-deploy smoke gate
+verifies readiness and the scoring contract before recording the release. The package itself binds the
 non-secret signing-key version and never contains the signing secret.
 
 ## Runtime probes
 
 - `/api/live` is the process liveness and release-metadata probe.
-- `/api/health` remains a compatibility route for existing callers.
 - `/api/ready` is the public v2 readiness contract.
 
 The Docker healthcheck and scheduled monitor call `/api/ready` and require

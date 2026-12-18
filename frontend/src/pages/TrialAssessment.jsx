@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import Modal from '../components/ui/Modal';
 import usePageTransition from '../hooks/usePageTransition';
-import useSound from '../hooks/useSound';
 import { clearStoredTrialResult, getTrialQuestion, saveTrialResult, scoreTrialAssessment, TRIAL_QUESTIONS } from '../lib/trialAssessment';
 
 const formatMoney = (value) => `₹${value.toLocaleString('en-IN')}`;
 
 export default function TrialAssessment() {
   const { transitionTo } = usePageTransition();
-  const { playClick, playSelect, playSuccess } = useSound();
   const [hasStarted, setHasStarted] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -32,12 +30,10 @@ export default function TrialAssessment() {
       setValidationMessage('Choose one response to continue.');
       return;
     }
-    playClick();
     if (!isLast) {
       setCurrentIndex((index) => index + 1);
       return;
     }
-    playSuccess();
     const result = scoreTrialAssessment(answers);
     saveTrialResult(result);
     transitionTo('/results?mode=trial', { state: { trialResult: result } });
@@ -50,11 +46,9 @@ export default function TrialAssessment() {
       return next;
     });
     setValidationMessage('');
-    playSelect();
   };
 
   const exit = () => {
-    playClick();
     setExitModalOpen(false);
     transitionTo('/');
   };
@@ -79,7 +73,7 @@ export default function TrialAssessment() {
                   <div className="spec-item"><ShieldCheck size={16} className="spec-icon" aria-hidden="true" /><span>Preview result only; server-signed scoring is reserved for the full assessment</span></div>
                 </div>
               </div>
-              <button type="button" onClick={() => { playClick(); setHasStarted(true); }} className="btn btn-primary" style={{ width: '100%' }}>
+              <button type="button" onClick={() => setHasStarted(true)} className="btn btn-primary" style={{ width: '100%' }}>
                 Begin quick trial <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -127,7 +121,7 @@ export default function TrialAssessment() {
             {validationMessage && <p id="trial-validation" className="question-hint validation-message" role="alert">{validationMessage}</p>}
           </section>
           <div className="controls-row">
-            <button type="button" onClick={() => { playClick(); setCurrentIndex((index) => index - 1); }} disabled={currentIndex === 0} className="btn btn-ghost"><ArrowLeft size={14} aria-hidden="true" /> Back</button>
+            <button type="button" onClick={() => { setCurrentIndex((index) => index - 1); }} disabled={currentIndex === 0} className="btn btn-ghost"><ArrowLeft size={14} aria-hidden="true" /> Back</button>
             <button type="button" onClick={goForward} className="btn btn-primary"><span>{isLast ? 'Calculate profile' : 'Continue'}</span><ArrowRight size={14} aria-hidden="true" /></button>
           </div>
         </div>

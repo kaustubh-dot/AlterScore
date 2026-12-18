@@ -349,9 +349,8 @@ def test_phase8_release_automation_requires_trusted_paired_execution() -> None:
         in deploy_workflow
     )
     assert "VERCEL_TOKEN" in deploy_workflow
-    assert (
-        "VITE_RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}" in deploy_workflow
-    )
+    assert '--build-env "VITE_RELEASE_SHA=$RELEASE_SHA"' in deploy_workflow
+    assert "npm run build" not in deploy_workflow
     assert "npx --yes vercel@54.21.1 deploy . --prod" in deploy_workflow
     assert (
         "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
@@ -366,7 +365,8 @@ def test_phase8_release_automation_requires_trusted_paired_execution() -> None:
     assert '--frontend-deployment-url "$DEPLOYED_FRONTEND_URL"' in deploy_workflow
     assert '--frontend-url "$DEPLOYED_FRONTEND_URL"' not in deploy_workflow
     assert '--frontend-url "$DEPLOYED_FRONTEND_URL"' not in rollback_workflow
-    assert "--preflight-signing --allow-legacy-404" in deploy_workflow
+    assert "--preflight-signing" in deploy_workflow
+    assert "--allow-legacy-404" not in deploy_workflow
     assert 'CONTRACT_VERSION.encode("ascii")' in smoke_runner
     assert "actions: read" in rollback_workflow
     assert "release-manifest-$RELEASE_SHA" in rollback_workflow
@@ -382,10 +382,8 @@ def test_phase8_release_automation_requires_trusted_paired_execution() -> None:
     assert 'test "$(git rev-parse origin/main)" = "$CONTROL_SHA"' in rollback_workflow
     assert "actions/artifacts?name=" not in rollback_workflow
     assert "needs: validate-release" in rollback_workflow
-    assert (
-        "VITE_RELEASE_SHA: ${{ needs.validate-release.outputs.release_sha }}"
-        in rollback_workflow
-    )
+    assert '--build-env "VITE_RELEASE_SHA=$RELEASE_SHA"' in rollback_workflow
+    assert "npm run build" not in rollback_workflow
     assert "vercel@latest" not in deploy_workflow
     assert "vercel@latest" not in rollback_workflow
     setup_python = "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"

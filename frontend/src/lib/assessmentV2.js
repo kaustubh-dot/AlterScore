@@ -1,15 +1,11 @@
-import { FRONTEND_RELEASE_SHA } from './releaseMetadata.js';
+import { isCompatibleReleaseMetadata, RELEASE_METADATA } from './releaseMetadata.js';
 import {
   getSessionStorage as getSafeSessionStorage,
   removeStorageItem,
   writeStorageItem,
 } from './safeStorage.js';
 
-export const V2_CONTRACT = Object.freeze({
-  contract_version: '2.0',
-  assessment_version: 'india-en-3.0.0',
-  scoring_policy_version: 'readiness-rubric-1.1.0',
-});
+export const V2_CONTRACT = RELEASE_METADATA;
 
 export const V2_RESULT_STORAGE_KEY = 'alterscore_v2_signed_result';
 export const V2_RESULT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -74,13 +70,6 @@ const SIGNED_SUMMARY_KEYS = new Set([
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function hasExactVersions(value) {
-  return isRecord(value)
-    && value.contract_version === V2_CONTRACT.contract_version
-    && value.assessment_version === V2_CONTRACT.assessment_version
-    && value.scoring_policy_version === V2_CONTRACT.scoring_policy_version;
 }
 
 function hasRequiredString(value) {
@@ -251,8 +240,8 @@ export function validateFormResponse(form) {
   ]))) {
     return 'The assessment form contains unsupported fields.';
   }
-  if (!hasExactVersions(form)) return 'This assessment version is not supported.';
-  if (!hasOpaqueId(form.request_id, 'req') || !hasRequiredString(form.release_sha)
+  if (!isCompatibleReleaseMetadata(form)) return 'This assessment version is not supported.';
+  if (!hasOpaqueId(form.request_id, 'req')
     || !hasOpaqueId(form.attempt_id, 'attempt')
     || typeof form.attempt_token !== 'string'
     || form.attempt_token.length < 80
@@ -607,9 +596,8 @@ export function isV2Explanation(explanation, result) {
 }
 
 function hasV2ResultCore(result) {
-  return hasExactVersions(result)
+  return isCompatibleReleaseMetadata(result)
     && hasOpaqueId(result.request_id, 'req')
-    && result.release_sha === FRONTEND_RELEASE_SHA
     && hasOpaqueId(result.result_id, 'result')
     && hasOpaqueId(result.attempt_id, 'attempt')
     && hasTimestampLifecycle(result, V2_RESULT_TTL_MS)
@@ -656,9 +644,8 @@ function hasLimitations(limitations) {
 
 export function isV2SignedResultSummary(result) {
   return hasExactKeys(result, SIGNED_SUMMARY_KEYS)
-    && hasExactVersions(result)
+    && isCompatibleReleaseMetadata(result)
     && hasOpaqueId(result.request_id, 'req')
-    && result.release_sha === FRONTEND_RELEASE_SHA
     && hasOpaqueId(result.result_id, 'result')
     && hasOpaqueId(result.attempt_id, 'attempt')
     && hasTimestampLifecycle(result, V2_RESULT_TTL_MS)
